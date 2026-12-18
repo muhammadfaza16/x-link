@@ -6,40 +6,32 @@
   <title>The Signal Archive — Personal Reading Room</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Mono:wght@400&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="app-shell" id="appShell">
+  <div class="workspace" id="workspace">
     <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
-    <!-- High-Contrast, Collapsible Sidebar (256px) -->
-    <aside class="sidebar" id="sidebar" aria-label="Archive navigation">
-      <div class="sidebar-top">
+    <!-- PANE 1: High-Contrast Collapsible Sidebar (248px) -->
+    <aside class="rail" id="rail" aria-label="Archive navigation">
+      <div class="rail-header">
         <a href="#" class="brand" id="brandHomeBtn">
           <span class="brand-mark" aria-hidden="true">§</span>
           <span class="brand-name">Signal Archive</span>
         </a>
-        <button class="icon-btn" id="collapseSidebarBtn" title="Collapse sidebar ([)" aria-label="Collapse sidebar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+        <button class="icon-btn" id="collapseRailBtn" title="Collapse sidebar ([)" aria-label="Collapse sidebar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
         </button>
       </div>
 
-      <div class="sidebar-search">
-        <div class="search-wrap">
-          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" id="searchInput" class="search-input" placeholder="Search archive" aria-label="Search archive" autocomplete="off" />
-          <kbd class="keycap search-kbd" id="searchKbd">/</kbd>
-        </div>
-      </div>
-
-      <div class="sidebar-scroll">
-        <div class="nav-group">
-          <div class="nav-heading">Library</div>
+      <div class="rail-scroll">
+        <div class="rail-group">
+          <div class="rail-heading">Library</div>
           <button class="nav-row active" data-scope="all">
             <span class="nav-left">
               <span class="nav-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
               </span>
               <span class="nav-label">All entries</span>
             </span>
@@ -48,7 +40,7 @@
           <button class="nav-row" data-quick="unread">
             <span class="nav-left">
               <span class="nav-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/></svg>
               </span>
               <span class="nav-label">Unread</span>
             </span>
@@ -57,7 +49,7 @@
           <button class="nav-row" data-quick="favorite">
             <span class="nav-left">
               <span class="nav-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
               </span>
               <span class="nav-label">Favorites</span>
             </span>
@@ -66,7 +58,7 @@
           <button class="nav-row" data-quick="noted">
             <span class="nav-left">
               <span class="nav-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
               </span>
               <span class="nav-label">Notes</span>
             </span>
@@ -75,7 +67,7 @@
           <button class="nav-row" data-quick="articles">
             <span class="nav-left">
               <span class="nav-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               </span>
               <span class="nav-label">Long articles</span>
             </span>
@@ -83,32 +75,32 @@
           </button>
         </div>
 
-        <div class="nav-group">
-          <div class="nav-heading">Disciplines</div>
+        <div class="rail-group">
+          <div class="rail-heading">Disciplines</div>
           <nav id="pillarNav" class="pillar-nav"></nav>
         </div>
       </div>
 
-      <div class="sidebar-footer">
-        <button class="btn-primary sidebar-review-btn" id="reviewModeBtn" title="Active recall studio (R)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 14h4M7 10h10"/></svg>
+      <div class="rail-footer">
+        <button class="btn-primary rail-review-btn" id="reviewModeBtn" title="Active recall studio (R)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 14h4M7 10h10"/></svg>
           <span>Recall review</span>
           <kbd class="keycap keycap-on-primary">R</kbd>
         </button>
 
-        <div class="sidebar-meta-row">
-          <div class="sidebar-progress">
-            <div class="sidebar-progress-text" id="globalProgressText">0 / 136 read</div>
-            <div class="sidebar-progress-track"><div class="sidebar-progress-fill" id="globalProgressFill"></div></div>
+        <div class="rail-meta-row">
+          <div class="rail-progress">
+            <div class="rail-progress-text" id="globalProgressText">0 / 136 read</div>
+            <div class="rail-progress-track"><div class="rail-progress-fill" id="globalProgressFill"></div></div>
           </div>
-          <div class="sidebar-utils">
+          <div class="rail-utilities">
             <button class="icon-btn" id="themeToggleBtn" aria-label="Switch color theme" title="Switch light and dark">
-              <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-              <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             </button>
             <div class="menu-wrap">
               <button class="icon-btn" id="moreMenuBtn" aria-label="Backup and settings" title="Backup and settings">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>
               </button>
               <div class="popover-menu popover-up" id="moreMenu" hidden>
                 <button class="popover-item" id="exportNotesBtn">Export notes &amp; progress</button>
@@ -123,97 +115,127 @@
       </div>
     </aside>
 
-    <!-- SINGLE SPACIOUS MAIN STAGE (Either Clean Index OR Full Editorial Reader) -->
-    <main class="stage" id="stage">
-      <div class="read-progress-track"><div class="read-progress-bar" id="readProgressBar"></div></div>
-
-      <!-- Quiet Contextual Top Bar (52px) -->
-      <header class="stage-bar" id="stageBar">
-        <div class="stage-bar-left" id="stageBarLeft"></div>
-        <div class="stage-bar-right" id="stageBarRight"></div>
-      </header>
-
-      <!-- Scrollable Centered Content -->
-      <div class="stage-scroll" id="stageScroll">
-        <!-- INDEX VIEW -->
-        <div class="index-canvas" id="indexView">
-          <div class="index-header" id="indexHeader"></div>
-          <div class="synthesis-accordion" id="synthesisBox" hidden></div>
-          <div class="subtheme-tabs" id="subthemeTabs" hidden></div>
-          <div class="active-chips" id="activeChips" hidden></div>
-          <div class="entry-list" id="entryList" role="list"></div>
+    <!-- PANE 2: Airy 2-Line Catalog Stream (344px) -->
+    <section class="stream" id="stream" aria-label="Entries list">
+      <header class="stream-header">
+        <div class="stream-title-row">
+          <button class="icon-btn reopen-rail-btn" id="reopenRailBtn" title="Show sidebar ([)" aria-label="Show sidebar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+          </button>
+          <h2 class="stream-title" id="streamTitle">All entries</h2>
+          <span class="stream-count" id="streamCount"></span>
         </div>
 
-        <!-- READER VIEW (Replaces index cleanly in-place — zero modal popups, zero 3-pane squeeze) -->
-        <div class="reader-canvas" id="readerView" hidden></div>
+        <div class="stream-controls">
+          <div class="search-wrap">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="searchInput" class="search-input" placeholder="Search" aria-label="Search entries" autocomplete="off" />
+            <kbd class="keycap search-kbd" id="searchKbd">/</kbd>
+          </div>
+
+          <div class="filter-menu-wrap">
+            <button class="icon-btn filter-btn" id="filterToggleBtn" aria-expanded="false" title="Filter and sort">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+              <span class="filter-dot" id="activeFilterDot" hidden></span>
+            </button>
+
+            <div class="filter-popover" id="filterPopover" hidden>
+              <div class="filter-popover-head">
+                <span class="filter-popover-title">Filter &amp; sort</span>
+                <button class="btn-link-sm" id="clearFiltersBtn">Reset</button>
+              </div>
+              <div class="filter-field">
+                <label class="filter-label" for="formatSelect">Format</label>
+                <select id="formatSelect" class="filter-select">
+                  <option value="all">All formats</option>
+                  <option value="Article">Articles</option>
+                  <option value="Visual Thread">Visual threads</option>
+                  <option value="Visual Card">Visual cards</option>
+                  <option value="Long Post">Long posts</option>
+                  <option value="Quick Insight">Quick insights</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label class="filter-label" for="statusSelect">Status</label>
+                <select id="statusSelect" class="filter-select">
+                  <option value="all">All statuses</option>
+                  <option value="unread">Unread</option>
+                  <option value="understood">Understood</option>
+                  <option value="favorite">Favorites</option>
+                  <option value="noted">With notes</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label class="filter-label" for="authorSelect">Author</label>
+                <select id="authorSelect" class="filter-select">
+                  <option value="all">All authors</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label class="filter-label" for="tagSelect">Tag</label>
+                <select id="tagSelect" class="filter-select">
+                  <option value="all">All tags</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label class="filter-label" for="sortSelect">Sort</label>
+                <select id="sortSelect" class="filter-select">
+                  <option value="curated">Catalog order</option>
+                  <option value="articles-first">Deepest reads first</option>
+                  <option value="quickest">Quickest reads first</option>
+                  <option value="popular">Most liked on X</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subtheme-strip" id="subthemeStrip" hidden></div>
+        <div class="active-chips" id="activeChips" hidden></div>
+      </header>
+
+      <div class="stream-list" id="streamList" role="listbox" aria-label="Entries"></div>
+    </section>
+
+    <!-- PANE 3: Serene Editorial Reading Room (Fluid, Crisp Paper) -->
+    <main class="reader-pane" id="readerPane">
+      <div class="reader-progress-track"><div class="reader-progress-bar" id="readerProgressBar"></div></div>
+
+      <header class="reader-bar" id="readerBar">
+        <div class="reader-bar-left">
+          <button class="btn-ghost mobile-back-btn" id="mobileBackBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Back</span>
+          </button>
+          <button class="icon-btn" id="focusToggleBtn" title="Focus mode (Z)" aria-label="Toggle focus mode">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+          <span class="reader-context" id="readerContext">Archive overview</span>
+        </div>
+
+        <div class="reader-bar-right" id="readerBarActions"></div>
+      </header>
+
+      <div class="reader-scroll" id="readerScroll">
+        <div class="reader-canvas" id="readerCanvas"></div>
       </div>
     </main>
-  </div>
-
-  <!-- Compact Filter Popover (Mounted in stage bar when in Index mode) -->
-  <div class="filter-popover" id="filterPopover" hidden>
-    <div class="filter-popover-head">
-      <span class="filter-popover-title">Filter &amp; sort</span>
-      <button class="btn-link-sm" id="clearFiltersBtn">Reset</button>
-    </div>
-    <div class="filter-field">
-      <label class="filter-label" for="formatSelect">Format</label>
-      <select id="formatSelect" class="filter-select">
-        <option value="all">All formats</option>
-        <option value="Article">Articles</option>
-        <option value="Visual Thread">Visual threads</option>
-        <option value="Visual Card">Visual cards</option>
-        <option value="Long Post">Long posts</option>
-        <option value="Quick Insight">Quick insights</option>
-      </select>
-    </div>
-    <div class="filter-field">
-      <label class="filter-label" for="statusSelect">Status</label>
-      <select id="statusSelect" class="filter-select">
-        <option value="all">All statuses</option>
-        <option value="unread">Unread</option>
-        <option value="understood">Understood</option>
-        <option value="favorite">Favorites</option>
-        <option value="noted">With notes</option>
-      </select>
-    </div>
-    <div class="filter-field">
-      <label class="filter-label" for="authorSelect">Author</label>
-      <select id="authorSelect" class="filter-select">
-        <option value="all">All authors</option>
-      </select>
-    </div>
-    <div class="filter-field">
-      <label class="filter-label" for="tagSelect">Tag</label>
-      <select id="tagSelect" class="filter-select">
-        <option value="all">All tags</option>
-      </select>
-    </div>
-    <div class="filter-field">
-      <label class="filter-label" for="sortSelect">Sort</label>
-      <select id="sortSelect" class="filter-select">
-        <option value="curated">Catalog order</option>
-        <option value="articles-first">Deepest reads first</option>
-        <option value="quickest">Quickest reads first</option>
-        <option value="popular">Most liked on X</option>
-      </select>
-    </div>
   </div>
 
   <!-- Fullscreen Slide Lightbox -->
   <div class="lightbox-overlay" id="lightboxOverlay" hidden role="dialog" aria-modal="true" aria-label="Image viewer">
     <button class="lightbox-close" id="lightboxCloseBtn" aria-label="Close image">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
     <button class="lightbox-nav prev" id="lightboxPrevBtn" aria-label="Previous slide">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
     </button>
     <figure class="lightbox-stage">
       <img id="lightboxImg" src="" alt="Slide preview" />
       <figcaption id="lightboxCaption"></figcaption>
     </figure>
     <button class="lightbox-nav next" id="lightboxNextBtn" aria-label="Next slide">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
     </button>
   </div>
 
@@ -234,10 +256,10 @@
         <div class="review-header-right">
           <span class="mono-meta" id="reviewCounter">1 / 1</span>
           <button class="icon-btn" id="reviewShuffleBtn" title="Shuffle deck">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
           </button>
           <button class="icon-btn" id="reviewCloseBtn" aria-label="Close review (Esc)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
       </header>
@@ -255,7 +277,6 @@
     </div>
   </div>
 
-  <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="./data/curation-data.js"></script>
