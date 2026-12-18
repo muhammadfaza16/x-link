@@ -22,11 +22,11 @@
           understood: parsed.understood || {},
           favorites: parsed.favorites || {},
           notes: parsed.notes || {},
-          lastReadId: parsed.lastReadId || null,
+          expandedSynthesis: parsed.expandedSynthesis || {},
         };
       }
     } catch (_) {}
-    return { understood: {}, favorites: {}, notes: {}, lastReadId: null };
+    return { understood: {}, favorites: {}, notes: {}, expandedSynthesis: {} };
   }
 
   const userState = loadUserState();
@@ -38,7 +38,7 @@
   const ui = {
     pillar: 'all',
     subtheme: 'all',
-    quickView: null, // 'unread' | 'favorite' | 'noted' | 'articles' | null
+    quickView: null,
     search: '',
     format: 'all',
     status: 'all',
@@ -46,9 +46,10 @@
     tag: 'all',
     sort: 'curated',
     filteredIds: [],
-    readerMode: 'overview', // 'overview' | 'synthesis' | 'entry'
+    mode: 'index', // 'index' | 'reader'
     activeEntryId: null,
-    focusMode: false,
+    savedIndexScroll: 0,
+    sidebarCollapsed: false,
     activeSlideIdx: 0,
     lightboxSlides: [],
     lightboxIdx: 0,
@@ -59,13 +60,13 @@
 
   // ---------- DOM Refs ----------
   const el = {
-    workspace: document.getElementById('workspace'),
-    rail: document.getElementById('rail'),
+    appShell: document.getElementById('appShell'),
+    sidebar: document.getElementById('sidebar'),
     sidebarBackdrop: document.getElementById('sidebarBackdrop'),
     brandHomeBtn: document.getElementById('brandHomeBtn'),
-    closeRailBtn: document.getElementById('closeRailBtn'),
-    mobileMenuBtn: document.getElementById('mobileMenuBtn'),
-    mobileBackBtn: document.getElementById('mobileBackBtn'),
+    collapseSidebarBtn: document.getElementById('collapseSidebarBtn'),
+    searchInput: document.getElementById('searchInput'),
+    searchKbd: document.getElementById('searchKbd'),
     pillarNav: document.getElementById('pillarNav'),
     countAll: document.getElementById('count-all'),
     countUnread: document.getElementById('count-unread'),
@@ -82,13 +83,20 @@
     importFileInput: document.getElementById('importFileInput'),
     resetProgressBtn: document.getElementById('resetProgressBtn'),
 
-    // Stream
-    streamTitle: document.getElementById('streamTitle'),
-    streamCount: document.getElementById('streamCount'),
-    searchInput: document.getElementById('searchInput'),
-    searchKbd: document.getElementById('searchKbd'),
-    filterToggleBtn: document.getElementById('filterToggleBtn'),
-    activeFilterDot: document.getElementById('activeFilterDot'),
+    // Stage
+    stageBarLeft: document.getElementById('stageBarLeft'),
+    stageBarRight: document.getElementById('stageBarRight'),
+    stageScroll: document.getElementById('stageScroll'),
+    readProgressBar: document.getElementById('readProgressBar'),
+    indexView: document.getElementById('indexView'),
+    readerView: document.getElementById('readerView'),
+    indexHeader: document.getElementById('indexHeader'),
+    synthesisBox: document.getElementById('synthesisBox'),
+    subthemeTabs: document.getElementById('subthemeTabs'),
+    activeChips: document.getElementById('activeChips'),
+    entryList: document.getElementById('entryList'),
+
+    // Filter popover
     filterPopover: document.getElementById('filterPopover'),
     clearFiltersBtn: document.getElementById('clearFiltersBtn'),
     formatSelect: document.getElementById('formatSelect'),
@@ -96,17 +104,6 @@
     authorSelect: document.getElementById('authorSelect'),
     tagSelect: document.getElementById('tagSelect'),
     sortSelect: document.getElementById('sortSelect'),
-    subthemeStrip: document.getElementById('subthemeStrip'),
-    activeChips: document.getElementById('activeChips'),
-    streamList: document.getElementById('streamList'),
-
-    // Reader Pane
-    focusToggleBtn: document.getElementById('focusToggleBtn'),
-    readerContext: document.getElementById('readerContext'),
-    readerBarActions: document.getElementById('readerBarActions'),
-    readerScroll: document.getElementById('readerScroll'),
-    readerProgressBar: document.getElementById('readerProgressBar'),
-    readerCanvas: document.getElementById('readerCanvas'),
 
     // Lightbox
     lightboxOverlay: document.getElementById('lightboxOverlay'),
@@ -116,7 +113,7 @@
     lightboxPrevBtn: document.getElementById('lightboxPrevBtn'),
     lightboxNextBtn: document.getElementById('lightboxNextBtn'),
 
-    // Review Studio
+    // Review
     reviewModeBtn: document.getElementById('reviewModeBtn'),
     reviewOverlay: document.getElementById('reviewOverlay'),
     reviewDeckSelect: document.getElementById('reviewDeckSelect'),
@@ -162,6 +159,14 @@
     return String(n);
   }
 
+  function scopeLabel() {
+    if (ui.quickView) {
+      return { unread: 'Unread', favorite: 'Favorites', noted: 'Notes', articles: 'Long articles' }[ui.quickView] || 'Entries';
+    }
+    if (ui.pillar !== 'all') return pillarMap.get(ui.pillar)?.shortName || 'Discipline';
+    return 'All entries';
+  }
+
   function formatProse(text) {
     if (!text) return '';
     const blocks = text.split(/\n\n+/).map(b => b.trim()).filter(Boolean);
@@ -169,10 +174,7 @@
     let listType = null;
 
     const closeList = () => {
-      if (listType) {
-        out.push(`</${listType}>`);
-        listType = null;
-      }
+      if (listType) { out.push(`</${listType}>`); listType = null; }
     };
 
     const inlineFormat = (safeStr) =>
@@ -192,19 +194,11 @@
         closeList();
         out.push(`<blockquote>${inlineFormat(esc(block.slice(2)).replace(/\n/g, '<br>'))}</blockquote>`);
       } else if (/^[-•]\s+/.test(block)) {
-        if (listType !== 'ul') {
-          closeList();
-          out.push('<ul>');
-          listType = 'ul';
-        }
+        if (listType !== 'ul') { closeList(); out.push('<ul>'); listType = 'ul'; }
         const lines = block.split(/\n+/).map(l => l.replace(/^[-•]\s+/, '').trim()).filter(Boolean);
         for (const l of lines) out.push(`<li>${inlineFormat(esc(l))}</li>`);
       } else if (isOrderedItem) {
-        if (listType !== 'ol') {
-          closeList();
-          out.push('<ol>');
-          listType = 'ol';
-        }
+        if (listType !== 'ol') { closeList(); out.push('<ol>'); listType = 'ol'; }
         out.push(`<li>${inlineFormat(esc(block.replace(/^1\.\s+/, '')))}</li>`);
       } else {
         closeList();
@@ -313,8 +307,8 @@
     return ui.format !== 'all' || ui.status !== 'all' || ui.author !== 'all' || ui.tag !== 'all' || ui.sort !== 'curated';
   }
 
-  // ---------- PANE 1: Render Quiet Rail ----------
-  function renderRail() {
+  // ---------- Render Sidebar ----------
+  function renderSidebar() {
     const total = DATA.items.length;
     const absorbed = DATA.items.filter(i => isUnderstood(i.id)).length;
     const favCount = DATA.items.filter(i => isFavorite(i.id)).length;
@@ -327,13 +321,13 @@
     el.countNoted.textContent = notedCount;
     el.countArticles.textContent = DATA.meta.totalArticles;
 
-    el.globalProgressText.textContent = `${absorbed} of ${total} read`;
+    el.globalProgressText.textContent = `${absorbed} / ${total} read`;
     el.globalProgressFill.style.transform = `scaleX(${total ? absorbed / total : 0})`;
 
-    document.querySelectorAll('.rail .nav-row[data-scope="all"]').forEach(btn => {
+    document.querySelectorAll('.sidebar .nav-row[data-scope="all"]').forEach(btn => {
       btn.classList.toggle('active', ui.pillar === 'all' && !ui.quickView);
     });
-    document.querySelectorAll('.rail .nav-row[data-quick]').forEach(btn => {
+    document.querySelectorAll('.sidebar .nav-row[data-quick]').forEach(btn => {
       btn.classList.toggle('active', ui.quickView === btn.dataset.quick);
     });
 
@@ -352,261 +346,235 @@
     }).join('');
   }
 
-  // ---------- PANE 2: Render Scannable Catalog Stream ----------
-  function renderStream(items) {
-    ui.filteredIds = items.map(i => i.id);
+  // ---------- Render Contextual Stage Top Bar ----------
+  function renderStageBar(items) {
+    const isMobile = window.innerWidth <= 860;
+    const sidebarBtnHtml = (ui.sidebarCollapsed || isMobile) ? `
+      <button class="icon-btn" id="openSidebarBtn" title="Show sidebar ([)" aria-label="Show sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+      </button>
+    ` : '';
 
-    // Header title
-    if (ui.quickView) {
-      const names = { unread: 'Unread', favorite: 'Favorites', noted: 'Notes', articles: 'Long articles' };
-      el.streamTitle.textContent = names[ui.quickView] || 'Entries';
-    } else if (ui.pillar !== 'all') {
-      el.streamTitle.textContent = pillarMap.get(ui.pillar)?.shortName || 'Discipline';
-    } else {
-      el.streamTitle.textContent = 'All entries';
-    }
-    el.streamCount.textContent = items.length;
-    el.activeFilterDot.hidden = !hasSecondaryFilters();
-
-    // Sub-theme tabs (only when inside a specific pillar)
-    if (ui.pillar !== 'all' && !ui.quickView) {
-      const p = pillarMap.get(ui.pillar);
-      el.subthemeStrip.hidden = false;
-      el.subthemeStrip.innerHTML = `
-        <button class="sub-tab ${ui.subtheme === 'all' ? 'active' : ''}" data-subtheme="all">All</button>
-        ${p.subthemes.map(st => `<button class="sub-tab ${ui.subtheme === st ? 'active' : ''}" data-subtheme="${esc(st)}">${esc(st)}</button>`).join('')}
+    if (ui.mode === 'index') {
+      el.stageBarLeft.innerHTML = `
+        ${sidebarBtnHtml}
+        <span class="bar-crumb">${esc(scopeLabel())}</span>
+        <span class="mono-meta">${items.length} ${items.length === 1 ? 'entry' : 'entries'}</span>
+      `;
+      el.stageBarRight.innerHTML = `
+        <button class="btn-secondary btn-compact ${!el.filterPopover.hidden ? 'active' : ''}" id="filterToggleBtn" aria-expanded="${!el.filterPopover.hidden}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Filter &amp; sort</span>
+          ${hasSecondaryFilters() ? '<span class="filter-dot"></span>' : ''}
+        </button>
       `;
     } else {
-      el.subthemeStrip.hidden = true;
-      el.subthemeStrip.innerHTML = '';
+      const item = itemMap.get(ui.activeEntryId);
+      if (!item) return;
+      const ok = isUnderstood(item.id);
+      const fav = isFavorite(item.id);
+      const idx = ui.filteredIds.indexOf(item.id);
+      const posText = idx >= 0 ? `${idx + 1} / ${ui.filteredIds.length}` : catNo(item.order);
+
+      el.stageBarLeft.innerHTML = `
+        ${sidebarBtnHtml}
+        <button class="btn-ghost" id="backToIndexBtn" title="Back to list (Esc)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>${esc(scopeLabel())}</span>
+        </button>
+        <span class="mono-meta">${posText}</span>
+      `;
+      el.stageBarRight.innerHTML = `
+        <button class="icon-btn" id="barPrevEntryBtn" title="Previous entry (←)" ${idx <= 0 ? 'disabled style="opacity:0.35;cursor:default"' : ''}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="icon-btn" id="barNextEntryBtn" title="Next entry (→)" ${idx < 0 || idx >= ui.filteredIds.length - 1 ? 'disabled style="opacity:0.35;cursor:default"' : ''}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="btn-secondary btn-compact ${ok ? 'active-ok' : ''}" id="barUnderstoodBtn" title="Mark understood (U)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>${ok ? 'Understood' : 'Mark understood'}</span>
+        </button>
+        <button class="btn-secondary btn-compact ${fav ? 'active-fav' : ''}" id="barFavBtn" title="Favorite (F)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>${fav ? 'Favorited' : 'Favorite'}</span>
+        </button>
+        <a class="btn-secondary btn-compact" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">
+          <span>On X</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+        </a>
+      `;
+    }
+  }
+
+  // ---------- VIEW A: Render Clean Editorial Index ----------
+  function renderIndexView(items) {
+    el.indexView.hidden = false;
+    el.readerView.hidden = true;
+    el.readProgressBar.style.transform = 'scaleX(0)';
+
+    // Header
+    if (ui.quickView) {
+      const subs = {
+        unread: 'Entries you have not yet marked as understood',
+        favorite: 'Your starred entries for quick re-reading or recall',
+        noted: 'Entries where you wrote a personal synthesis',
+        articles: `All ${DATA.meta.totalArticles} full-length essays, cleanly typeset`,
+      };
+      el.indexHeader.innerHTML = `
+        <div>
+          <h1 class="index-title">${esc(scopeLabel())}</h1>
+          <p class="index-sub">${esc(subs[ui.quickView])}</p>
+        </div>
+      `;
+    } else if (ui.pillar !== 'all') {
+      const p = pillarMap.get(ui.pillar);
+      el.indexHeader.innerHTML = `
+        <div>
+          <div class="index-title-row">
+            <span class="pillar-dot" style="width:10px;height:10px;background:${esc(p.accent)}"></span>
+            <h1 class="index-title">${esc(p.name)}</h1>
+          </div>
+          <p class="index-sub">${esc(p.tagline.replace(/\.$/, ''))}</p>
+        </div>
+      `;
+    } else {
+      el.indexHeader.innerHTML = `
+        <div>
+          <h1 class="index-title">All entries</h1>
+          <p class="index-sub">${DATA.items.length} curated essays, visual guides, and notes across ${DATA.pillars.length} disciplines</p>
+        </div>
+      `;
     }
 
-    // Active filter chips
+    // Compact Collapsible Synthesis Banner (only inside a discipline)
+    if (ui.pillar !== 'all' && !ui.quickView) {
+      const p = pillarMap.get(ui.pillar);
+      const expanded = Boolean(userState.expandedSynthesis[p.id]);
+      el.synthesisBox.hidden = false;
+      el.synthesisBox.style.setProperty('--pillar-accent', p.accent);
+      el.synthesisBox.innerHTML = `
+        <button class="synthesis-summary-btn" id="toggleSynthesisBtn" aria-expanded="${expanded}">
+          <div>
+            <div class="synthesis-label">Big picture synthesis</div>
+            <p class="synthesis-headline">${esc(p.synthesis.headline.replace(/\.$/, ''))}</p>
+          </div>
+          <span class="synthesis-chevron">${expanded ? 'Hide ▴' : 'Read overview ▾'}</span>
+        </button>
+        <div class="synthesis-details" ${expanded ? '' : 'hidden'}>
+          <p class="synthesis-overview">${esc(p.synthesis.overview)}</p>
+          <ul class="synthesis-principles">
+            ${p.synthesis.corePrinciples.map(cp => `<li>${esc(cp)}</li>`).join('')}
+          </ul>
+          ${p.synthesis.blindSpotNote ? `<div class="synthesis-note">${esc(p.synthesis.blindSpotNote)}</div>` : ''}
+        </div>
+      `;
+    } else {
+      el.synthesisBox.hidden = true;
+      el.synthesisBox.innerHTML = '';
+    }
+
+    // Clean Underline Sub-theme Tabs
+    if (ui.pillar !== 'all' && !ui.quickView) {
+      const p = pillarMap.get(ui.pillar);
+      const allCount = DATA.items.filter(i => i.pillar === p.id).length;
+      el.subthemeTabs.hidden = false;
+      el.subthemeTabs.innerHTML = `
+        <button class="sub-tab ${ui.subtheme === 'all' ? 'active' : ''}" data-subtheme="all">All (${allCount})</button>
+        ${p.subthemes.map(st => {
+          const c = DATA.items.filter(i => i.pillar === p.id && i.subtheme === st).length;
+          return `<button class="sub-tab ${ui.subtheme === st ? 'active' : ''}" data-subtheme="${esc(st)}">${esc(st)} (${c})</button>`;
+        }).join('')}
+      `;
+    } else {
+      el.subthemeTabs.hidden = true;
+      el.subthemeTabs.innerHTML = '';
+    }
+
+    // Active secondary filter chips
     const chips = [];
+    if (ui.search.trim()) chips.push(`Search: “${ui.search.trim()}”`);
     if (ui.format !== 'all') chips.push(ui.format);
     if (ui.status !== 'all') chips.push(ui.status);
     if (ui.author !== 'all') chips.push(`@${ui.author}`);
     if (ui.tag !== 'all') chips.push(`#${ui.tag}`);
-    if (ui.sort !== 'curated') chips.push(ui.sort);
+    if (ui.sort !== 'curated') chips.push(`Sort: ${ui.sort}`);
     if (chips.length) {
       el.activeChips.hidden = false;
       el.activeChips.innerHTML = chips.map(c => `<span class="active-chip">${esc(c)}</span>`).join('') +
-        '<button class="btn-link-sm" id="inlineResetFilters">Clear</button>';
+        '<button class="btn-link-sm" id="inlineResetBtn">Clear</button>';
     } else {
       el.activeChips.hidden = true;
       el.activeChips.innerHTML = '';
     }
 
-    // Optional pinned "Chapter synthesis" item when browsing a pillar
-    let chapterPinHtml = '';
-    if (ui.pillar !== 'all' && !ui.quickView) {
-      const p = pillarMap.get(ui.pillar);
-      const isSelected = ui.readerMode === 'synthesis';
-      chapterPinHtml = `
-        <button class="stream-chapter-row ${isSelected ? 'selected' : ''}" id="openSynthesisRow">
-          <span class="stream-chapter-left">
-            <span class="pillar-dot" style="background:${esc(p.accent)}"></span>
-            <span class="stream-chapter-label">Chapter synthesis</span>
-          </span>
-          <span class="mono-meta">Overview</span>
-        </button>
-      `;
-    }
-
+    // Entry rows
     if (items.length === 0) {
       const scopedSearch = ui.search.trim() && (ui.pillar !== 'all' || ui.quickView);
-      el.streamList.innerHTML = chapterPinHtml + `
-        <div class="stream-empty">
-          <p style="margin:0 0 12px">No entries match this filter</p>
+      el.entryList.innerHTML = `
+        <div class="empty-state">
+          <p class="empty-title">No entries match this filter</p>
+          <p class="empty-sub">Try clearing your filters or searching the full archive</p>
           <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-            ${scopedSearch ? `<button class="btn-primary btn-compact" id="streamSearchAllBtn">Search all ${DATA.items.length} entries</button>` : ''}
-            <button class="btn-secondary btn-compact" id="streamEmptyReset">Reset filters</button>
+            ${scopedSearch ? `<button class="btn-primary" id="searchAllScopeBtn">Search all ${DATA.items.length} entries</button>` : ''}
+            <button class="btn-secondary" id="emptyResetBtn">Reset filters</button>
           </div>
         </div>
       `;
       return;
     }
 
-    el.streamList.innerHTML = chapterPinHtml + items.map(item => {
+    el.entryList.innerHTML = items.map(item => {
       const p = pillarMap.get(item.pillar);
-      const selected = ui.readerMode === 'entry' && ui.activeEntryId === item.id;
       const understood = isUnderstood(item.id);
       const fav = isFavorite(item.id);
       const noted = hasNote(item.id);
       const slideCount = (item.media || []).filter(m => m.url).length;
-      const fmtBadge = item.isArticle
-        ? `<span class="format-article">Article</span>`
-        : (item.format === 'Visual Thread' && slideCount > 1 ? `<span>${slideCount}p</span>` : '');
+      const fmtHtml = item.isArticle
+        ? '<span class="badge-article">Article</span>'
+        : (item.format === 'Visual Thread' && slideCount > 1 ? `<span class="badge-plain">${slideCount} slides</span>` : `<span class="badge-plain">${esc(item.format)}</span>`);
 
       return `
-        <button class="stream-item ${selected ? 'selected' : ''} ${understood ? 'is-understood' : ''}" data-entry-id="${esc(item.id)}" role="option" aria-selected="${selected}">
-          <div class="stream-item-meta">
-            <span class="stream-item-meta-left">
-              <span>${catNo(item.order)}</span>
-              ${ui.pillar === 'all' ? `<span class="pillar-dot" style="background:${esc(p.accent)}"></span>` : ''}
-              <span class="stream-item-author">@${esc(item.author.handle)}</span>
-            </span>
-            <span class="stream-item-meta-right">
-              ${noted ? '<span class="state-mark-note" title="Has note"></span>' : ''}
-              ${fav ? '<span class="state-mark-fav" title="Favorited">★</span>' : ''}
-              ${understood ? '<span class="state-mark-ok" title="Understood">✓</span>' : ''}
-              ${fmtBadge}
-              <span>${item.readMinutes}m</span>
-            </span>
+        <div class="entry-row ${understood ? 'is-understood' : ''}" data-open-id="${esc(item.id)}" role="listitem" tabindex="0">
+          <div class="entry-row-num">${catNo(item.order)}</div>
+          <div class="entry-row-body">
+            <h2 class="entry-row-title">${esc(item.title)}</h2>
+            <p class="entry-row-thesis">${esc(item.thesis)}</p>
+            <div class="entry-row-meta">
+              ${ui.pillar === 'all' ? `<span class="entry-row-pillar"><span class="pillar-dot" style="background:${esc(p.accent)}"></span>${esc(p.shortName)}</span>` : `<span>${esc(item.subtheme)}</span>`}
+              <span>@${esc(item.author.handle)}</span>
+              ${fmtHtml}
+              <span class="badge-plain">${item.readMinutes}m</span>
+              ${item.lang !== 'EN' ? `<span class="badge-plain">${esc(item.lang)}→EN</span>` : ''}
+            </div>
           </div>
-          <div class="stream-item-title">${esc(item.title)}</div>
-          <div class="stream-item-sub">${esc(item.thesis)}</div>
-        </button>
+          <div class="entry-row-right">
+            ${noted ? '<span class="note-dot" title="Personal note saved"></span>' : ''}
+            <button class="row-action-btn ${fav ? 'active-fav is-active' : ''}" data-action="fav" data-id="${esc(item.id)}" title="${fav ? 'Remove favorite' : 'Favorite'}" aria-label="Toggle favorite">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </button>
+            <button class="row-action-btn ${understood ? 'active-ok is-active' : ''}" data-action="ok" data-id="${esc(item.id)}" title="${understood ? 'Mark unread' : 'Mark understood'}" aria-label="Toggle understood">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+          </div>
+        </div>
       `;
     }).join('');
   }
 
-  // ---------- PANE 3: Render Reading Room ----------
-  function renderReaderPane() {
-    el.readerScroll.scrollTop = 0;
-    el.readerProgressBar.style.transform = 'scaleX(0)';
-    el.focusToggleBtn.classList.toggle('active', ui.focusMode);
-
-    if (ui.readerMode === 'entry' && ui.activeEntryId && itemMap.has(ui.activeEntryId)) {
-      renderEntryView(itemMap.get(ui.activeEntryId));
-    } else if (ui.readerMode === 'synthesis' && ui.pillar !== 'all') {
-      renderSynthesisView(pillarMap.get(ui.pillar));
-    } else {
-      renderOverviewView();
-    }
-  }
-
-  // Mode A: Frontispiece Overview
-  function renderOverviewView() {
-    const total = DATA.items.length;
-    const absorbed = DATA.items.filter(i => isUnderstood(i.id)).length;
-    el.readerContext.textContent = `Archive overview · ${total} entries`;
-    el.readerBarActions.innerHTML = '';
-
-    // Pick-up entry: lastReadId if valid, else first unread article/entry
-    const pickupItem = (userState.lastReadId && itemMap.get(userState.lastReadId))
-      || DATA.items.find(i => !isUnderstood(i.id) && i.isArticle)
-      || DATA.items[0];
-    const pickupPillar = pillarMap.get(pickupItem.pillar);
-    const pickupLabel = userState.lastReadId && itemMap.get(userState.lastReadId) ? 'Continue reading' : 'Recommended next read';
-
-    const segmentsHtml = DATA.pillars.map(p => {
-      const count = DATA.items.filter(i => i.pillar === p.id).length;
-      const pct = ((count / total) * 100).toFixed(2);
-      return `<button class="spectrum-seg" style="width:${pct}%;background:${esc(p.accent)}" data-jump-pillar="${esc(p.id)}" title="${esc(p.shortName)}: ${count} entries"></button>`;
-    }).join('');
-
-    const legendHtml = DATA.pillars.map(p => {
-      const items = DATA.items.filter(i => i.pillar === p.id);
-      const done = items.filter(i => isUnderstood(i.id)).length;
-      return `
-        <button class="legend-row" data-jump-pillar="${esc(p.id)}">
-          <span class="legend-left">
-            <span class="pillar-dot" style="background:${esc(p.accent)}"></span>
-            <span class="legend-name">${esc(p.shortName)}</span>
-          </span>
-          <span class="mono-meta">${done}/${items.length}</span>
-        </button>
-      `;
-    }).join('');
-
-    el.readerCanvas.innerHTML = `
-      <div class="frontispiece">
-        <div class="frontispiece-eyebrow">${total} entries · ${DATA.meta.totalArticles} long articles · ${DATA.meta.totalVisuals} visual guides</div>
-        <h1 class="frontispiece-title">A quiet commonplace book for ideas worth keeping</h1>
-        <p class="frontispiece-sub">Every post has been stripped of feed noise, translated into English where needed, and organized into ${DATA.pillars.length} disciplines with takeaways, slide notes, and active recall</p>
-
-        <section class="spectrum-block" aria-label="Archive composition by discipline">
-          <div class="spectrum-head">
-            <span class="spectrum-label">Composition across ${DATA.pillars.length} disciplines</span>
-            <span class="mono-meta">${absorbed} of ${total} understood</span>
-          </div>
-          <div class="spectrum-bar">${segmentsHtml}</div>
-          <div class="spectrum-legend">${legendHtml}</div>
-        </section>
-
-        <section class="pickup-card">
-          <div class="pickup-head">
-            <span class="mono-meta">${pickupLabel} · ${catNo(pickupItem.order)}</span>
-            <span class="mono-meta">${esc(pickupPillar.shortName)} · ${pickupItem.readMinutes}m</span>
-          </div>
-          <h2 class="pickup-title">${esc(pickupItem.title)}</h2>
-          <p class="pickup-thesis">${esc(pickupItem.thesis)}</p>
-          <div class="pickup-actions">
-            <button class="btn-primary btn-compact" data-open-entry="${esc(pickupItem.id)}">Open entry</button>
-            <button class="btn-secondary btn-compact" id="overviewOpenFirstBtn">Start from § 01</button>
-          </div>
-        </section>
-
-        <div class="shortcuts-bar">
-          <span><kbd class="keycap">J</kbd> <kbd class="keycap">K</kbd> Step entries</span>
-          <span><kbd class="keycap">U</kbd> Mark understood</span>
-          <span><kbd class="keycap">F</kbd> Favorite</span>
-          <span><kbd class="keycap">Z</kbd> Focus mode</span>
-          <span><kbd class="keycap">R</kbd> Recall review</span>
-        </div>
-      </div>
-    `;
-  }
-
-  // Mode B: Pillar Chapter Synthesis
-  function renderSynthesisView(p) {
-    const items = DATA.items.filter(i => i.pillar === p.id);
-    const done = items.filter(i => isUnderstood(i.id)).length;
-    el.readerContext.textContent = `${p.shortName} · Chapter synthesis`;
-    el.readerBarActions.innerHTML = '';
-
-    const firstId = ui.filteredIds[0] || items[0]?.id;
-
-    el.readerCanvas.innerHTML = `
-      <div class="chapter-view" style="--pillar-accent:${esc(p.accent)}">
-        <div class="chapter-meta">
-          <span class="pillar-dot" style="background:${esc(p.accent)}"></span>
-          <span>Chapter synthesis · ${items.length} entries · ${done} understood</span>
-        </div>
-        <h1 class="chapter-title">${esc(p.name)}</h1>
-        <p class="chapter-lead">${esc(p.synthesis.headline.replace(/\.$/, ''))}</p>
-        <p class="chapter-overview">${esc(p.synthesis.overview)}</p>
-
-        <div class="chapter-section-label">Core principles across this discipline</div>
-        <ul class="chapter-principles">
-          ${p.synthesis.corePrinciples.map(cp => `<li>${esc(cp)}</li>`).join('')}
-        </ul>
-
-        ${p.synthesis.blindSpotNote ? `<div class="chapter-note">${esc(p.synthesis.blindSpotNote)}</div>` : ''}
-
-        ${firstId ? `<button class="btn-primary" data-open-entry="${esc(firstId)}">Read first entry</button>` : ''}
-      </div>
-    `;
-  }
-
-  // Mode C: Entry Reader
-  function renderEntryView(item) {
-    const p = pillarMap.get(item.pillar);
-    const ok = isUnderstood(item.id);
-    const fav = isFavorite(item.id);
-    const idx = ui.filteredIds.indexOf(item.id);
-    const totalInList = ui.filteredIds.length;
+  // ---------- VIEW B: Render Full Editorial Reader ----------
+  function renderReaderView(item) {
+    el.indexView.hidden = true;
+    el.readerView.hidden = false;
+    el.stageScroll.scrollTop = 0;
+    el.readProgressBar.style.transform = 'scaleX(0)';
     ui.activeSlideIdx = 0;
 
-    el.readerContext.textContent = `${catNo(item.order)}${idx >= 0 ? ` · ${idx + 1} of ${totalInList}` : ''}`;
+    const p = pillarMap.get(item.pillar);
+    const idx = ui.filteredIds.indexOf(item.id);
+    const prevId = idx > 0 ? ui.filteredIds[idx - 1] : null;
+    const nextId = idx >= 0 && idx < ui.filteredIds.length - 1 ? ui.filteredIds[idx + 1] : null;
 
-    el.readerBarActions.innerHTML = `
-      <button class="btn-secondary btn-compact ${ok ? 'active-ok' : ''}" id="entryUnderstoodBtn" title="Mark understood (U)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>${ok ? 'Understood' : 'Mark understood'}</span>
-      </button>
-      <button class="btn-secondary btn-compact ${fav ? 'active-fav' : ''}" id="entryFavBtn" title="Favorite (F)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        <span>${fav ? 'Favorited' : 'Favorite'}</span>
-      </button>
-      <a class="btn-secondary btn-compact" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="Open original on X">
-        <span>On X</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-      </a>
-    `;
-
-    // Build slide list
     const slides = [];
     if (item.articleCover) slides.push({ url: item.articleCover, type: 'photo', caption: 'Article cover' });
     for (const m of item.media || []) {
@@ -616,15 +584,15 @@
     }
 
     const galleryHtml = slides.length ? `
-      <section class="gallery-block" id="readerGallery">
+      <section class="gallery-block">
         <div class="gallery-head">
           <span class="section-label" style="margin:0">Visual slides (${slides.length}) — click image to expand</span>
           <span class="mono-meta" id="slideCounter">1 / ${slides.length}</span>
         </div>
         <div class="gallery-stage">
-          ${slides.length > 1 ? '<button class="gallery-nav prev" id="slidePrevBtn" aria-label="Previous slide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>' : ''}
+          ${slides.length > 1 ? '<button class="gallery-nav prev" id="slidePrevBtn" aria-label="Previous slide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>' : ''}
           <img class="gallery-main-img" id="slideMainImg" src="${esc(slides[0].url)}" alt="${esc(slides[0].caption || item.title)}" referrerpolicy="no-referrer" />
-          ${slides.length > 1 ? '<button class="gallery-nav next" id="slideNextBtn" aria-label="Next slide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>' : ''}
+          ${slides.length > 1 ? '<button class="gallery-nav next" id="slideNextBtn" aria-label="Next slide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>' : ''}
         </div>
         ${slides[0].type === 'video' ? `<p style="font-size:13px;color:var(--ink-muted);margin:8px 0 0">Video preview — <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">watch full clip on X</a></p>` : ''}
         ${slides.length > 1 ? `
@@ -657,10 +625,7 @@
       : (item.isArticle ? 'Full article' : 'Original post');
     const noteVal = userState.notes[item.id] || '';
 
-    const prevId = idx > 0 ? ui.filteredIds[idx - 1] : null;
-    const nextId = idx >= 0 && idx < totalInList - 1 ? ui.filteredIds[idx + 1] : null;
-
-    el.readerCanvas.innerHTML = `
+    el.readerView.innerHTML = `
       <article>
         <div class="entry-kicker">
           <span class="mono-meta">${catNo(item.order)}</span>
@@ -725,13 +690,13 @@
         </section>
 
         <nav class="entry-pager" aria-label="Entry navigation">
-          ${prevId ? `<button class="btn-secondary btn-compact" data-open-entry="${esc(prevId)}">← Previous</button>` : '<span></span>'}
-          ${nextId ? `<button class="btn-secondary btn-compact" data-open-entry="${esc(nextId)}">Next →</button>` : '<span></span>'}
+          ${prevId ? `<button class="btn-secondary btn-compact" data-open-id="${esc(prevId)}">← Previous entry</button>` : '<span></span>'}
+          ${nextId ? `<button class="btn-secondary btn-compact" data-open-id="${esc(nextId)}">Next entry →</button>` : '<span></span>'}
         </nav>
       </article>
     `;
 
-    // Wire gallery controls
+    // Wire slide gallery
     if (slides.length) {
       const mainImg = document.getElementById('slideMainImg');
       const counter = document.getElementById('slideCounter');
@@ -783,115 +748,88 @@
         else delete userState.notes[item.id];
         saveUserState();
         savedLabel.textContent = 'Saved';
-        renderRail();
-        renderStream(getFilteredItems());
+        renderSidebar();
       }, 320);
     });
-
-    // Wire top action buttons
-    document.getElementById('entryUnderstoodBtn')?.addEventListener('click', () => toggleUnderstood(item.id));
-    document.getElementById('entryFavBtn')?.addEventListener('click', () => toggleFavorite(item.id));
   }
 
-  // ---------- Navigation Actions ----------
-  function openEntry(id, scrollIntoStream = false) {
-    if (!itemMap.has(id)) return;
-    ui.readerMode = 'entry';
-    ui.activeEntryId = id;
-    userState.lastReadId = id;
-    saveUserState();
-    el.workspace.classList.add('mobile-reading');
-
+  // ---------- Render All ----------
+  function renderAll() {
     const items = getFilteredItems();
-    renderStream(items);
-    renderReaderPane();
-
-    if (scrollIntoStream) {
-      const row = el.streamList.querySelector(`[data-entry-id="${CSS.escape(id)}"]`);
-      row?.scrollIntoView({ block: 'nearest' });
+    ui.filteredIds = items.map(i => i.id);
+    renderSidebar();
+    renderStageBar(items);
+    if (ui.mode === 'reader' && ui.activeEntryId && itemMap.has(ui.activeEntryId)) {
+      renderReaderView(itemMap.get(ui.activeEntryId));
+    } else {
+      ui.mode = 'index';
+      renderIndexView(items);
     }
+  }
+
+  // ---------- Actions ----------
+  function openEntry(id) {
+    if (!itemMap.has(id)) return;
+    if (ui.mode === 'index') ui.savedIndexScroll = el.stageScroll.scrollTop;
+    ui.mode = 'reader';
+    ui.activeEntryId = id;
+    el.filterPopover.hidden = true;
+    renderAll();
+  }
+
+  function backToIndex() {
+    ui.mode = 'index';
+    ui.activeEntryId = null;
+    renderAll();
+    el.stageScroll.scrollTop = ui.savedIndexScroll;
   }
 
   function stepEntry(delta) {
-    const ids = ui.filteredIds;
-    if (!ids.length) return;
-    if (ui.readerMode !== 'entry' || !ui.activeEntryId) {
-      openEntry(delta > 0 ? ids[0] : ids[ids.length - 1], true);
-      return;
+    if (ui.mode !== 'reader' || !ui.activeEntryId) return;
+    const idx = ui.filteredIds.indexOf(ui.activeEntryId);
+    if (idx < 0) return;
+    const nextIdx = idx + delta;
+    if (nextIdx >= 0 && nextIdx < ui.filteredIds.length) {
+      openEntry(ui.filteredIds[nextIdx]);
     }
-    const idx = ids.indexOf(ui.activeEntryId);
-    const nextIdx = idx < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, idx + delta));
-    if (ids[nextIdx] !== ui.activeEntryId) openEntry(ids[nextIdx], true);
-  }
-
-  function selectPillar(pillarId) {
-    ui.pillar = pillarId;
-    ui.subtheme = 'all';
-    ui.quickView = null;
-    ui.readerMode = pillarId === 'all' ? 'overview' : 'synthesis';
-    ui.activeEntryId = null;
-    el.workspace.classList.remove('mobile-reading');
-    closeMobileRail();
-    renderAll();
-  }
-
-  function selectQuickView(view) {
-    ui.quickView = view;
-    ui.pillar = 'all';
-    ui.subtheme = 'all';
-    el.workspace.classList.remove('mobile-reading');
-    closeMobileRail();
-    const items = getFilteredItems();
-    if (items.length > 0) {
-      ui.readerMode = 'entry';
-      ui.activeEntryId = items[0].id;
-    } else {
-      ui.readerMode = 'overview';
-      ui.activeEntryId = null;
-    }
-    renderAll();
-  }
-
-  function renderAll() {
-    const items = getFilteredItems();
-    renderRail();
-    renderStream(items);
-    renderReaderPane();
   }
 
   function toggleUnderstood(id) {
     if (userState.understood[id]) delete userState.understood[id];
     else userState.understood[id] = true;
     saveUserState();
-    renderRail();
-    renderStream(getFilteredItems());
-    if (ui.readerMode === 'entry' && ui.activeEntryId === id) {
-      const btn = document.getElementById('entryUnderstoodBtn');
-      const ok = isUnderstood(id);
-      if (btn) {
-        btn.classList.toggle('active-ok', ok);
-        btn.querySelector('span').textContent = ok ? 'Understood' : 'Mark understood';
-      }
-    } else if (ui.readerMode !== 'entry') {
-      renderReaderPane();
-    }
+    const items = getFilteredItems();
+    renderSidebar();
+    renderStageBar(items);
+    if (ui.mode === 'index') renderIndexView(items);
   }
 
   function toggleFavorite(id) {
     if (userState.favorites[id]) delete userState.favorites[id];
     else userState.favorites[id] = true;
     saveUserState();
-    renderRail();
-    renderStream(getFilteredItems());
-    if (ui.readerMode === 'entry' && ui.activeEntryId === id) {
-      const btn = document.getElementById('entryFavBtn');
-      const fav = isFavorite(id);
-      if (btn) {
-        btn.classList.toggle('active-fav', fav);
-        btn.querySelector('span').textContent = fav ? 'Favorited' : 'Favorite';
-        btn.querySelector('svg')?.setAttribute('fill', fav ? 'currentColor' : 'none');
-      }
+    const items = getFilteredItems();
+    renderSidebar();
+    renderStageBar(items);
+    if (ui.mode === 'index') renderIndexView(items);
+  }
+
+  function toggleSidebarCollapse(force) {
+    const isMobile = window.innerWidth <= 860;
+    if (isMobile) {
+      const open = typeof force === 'boolean' ? force : !el.sidebar.classList.contains('mobile-open');
+      el.sidebar.classList.toggle('mobile-open', open);
+      el.sidebarBackdrop.hidden = !open;
+      return;
     }
+    ui.sidebarCollapsed = typeof force === 'boolean' ? force : !ui.sidebarCollapsed;
+    el.appShell.classList.toggle('sidebar-collapsed', ui.sidebarCollapsed);
+    renderStageBar(getFilteredItems());
+  }
+
+  function closeMobileSidebar() {
+    el.sidebar.classList.remove('mobile-open');
+    el.sidebarBackdrop.hidden = true;
   }
 
   function resetSecondaryFilters() {
@@ -915,21 +853,11 @@
     ui.search = '';
     el.searchInput.value = '';
     el.searchKbd.hidden = false;
-    ui.readerMode = 'overview';
+    ui.mode = 'index';
     ui.activeEntryId = null;
-    el.workspace.classList.remove('mobile-reading');
+    ui.savedIndexScroll = 0;
     resetSecondaryFilters();
-  }
-
-  function toggleFocusMode(force) {
-    ui.focusMode = typeof force === 'boolean' ? force : !ui.focusMode;
-    el.workspace.classList.toggle('is-focus', ui.focusMode);
-    el.focusToggleBtn.classList.toggle('active', ui.focusMode);
-  }
-
-  function closeMobileRail() {
-    el.rail.classList.remove('open');
-    el.sidebarBackdrop.hidden = true;
+    el.stageScroll.scrollTop = 0;
   }
 
   // ---------- Lightbox ----------
@@ -1029,7 +957,7 @@
             <span class="pillar-dot" style="background:${esc(p.accent)}"></span>
             <span>${esc(item.subtheme)}</span>
           </div>
-          <h3 class="pickup-title">${esc(item.title)}</h3>
+          <h3 style="font-family:var(--font-serif);font-size:22px;line-height:28px;font-weight:500;margin:0">${esc(item.title)}</h3>
           <p class="brief-thesis" style="margin:0;font-size:17px;line-height:26px">${esc(item.thesis)}</p>
           <ul class="brief-list" style="margin:0">
             ${item.takeaways.map(t => `<li>${esc(t)}</li>`).join('')}
@@ -1038,7 +966,7 @@
             <strong>Apply this</strong>
             ${esc(item.action)}
           </div>
-          ${note ? `<div class="chapter-note" style="margin:0"><strong>Your note:</strong> ${esc(note)}</div>` : ''}
+          ${note ? `<div class="synthesis-note" style="margin:0"><strong>Your note:</strong> ${esc(note)}</div>` : ''}
         </div>
       `;
 
@@ -1050,7 +978,7 @@
 
       document.getElementById('revOpenFullBtn').addEventListener('click', () => {
         closeReview();
-        openEntry(id, true);
+        openEntry(id);
       });
       document.getElementById('revToggleOkBtn').addEventListener('click', () => {
         toggleUnderstood(id);
@@ -1081,119 +1009,162 @@
   el.brandHomeBtn.addEventListener('click', (e) => {
     e.preventDefault();
     resetEverything();
+    closeMobileSidebar();
   });
 
-  el.rail.addEventListener('click', (e) => {
+  el.collapseSidebarBtn.addEventListener('click', () => toggleSidebarCollapse());
+  el.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+  el.sidebar.addEventListener('click', (e) => {
     const scopeBtn = e.target.closest('[data-scope="all"]');
-    if (scopeBtn) { selectPillar('all'); return; }
+    if (scopeBtn) {
+      ui.pillar = 'all'; ui.subtheme = 'all'; ui.quickView = null;
+      ui.mode = 'index'; ui.activeEntryId = null; ui.savedIndexScroll = 0;
+      closeMobileSidebar();
+      renderAll();
+      el.stageScroll.scrollTop = 0;
+      return;
+    }
     const pBtn = e.target.closest('[data-pillar]');
-    if (pBtn) { selectPillar(pBtn.dataset.pillar); return; }
+    if (pBtn) {
+      ui.pillar = pBtn.dataset.pillar; ui.subtheme = 'all'; ui.quickView = null;
+      ui.mode = 'index'; ui.activeEntryId = null; ui.savedIndexScroll = 0;
+      closeMobileSidebar();
+      renderAll();
+      el.stageScroll.scrollTop = 0;
+      return;
+    }
     const qBtn = e.target.closest('[data-quick]');
-    if (qBtn) { selectQuickView(qBtn.dataset.quick); }
+    if (qBtn) {
+      ui.quickView = qBtn.dataset.quick; ui.pillar = 'all'; ui.subtheme = 'all';
+      ui.mode = 'index'; ui.activeEntryId = null; ui.savedIndexScroll = 0;
+      closeMobileSidebar();
+      renderAll();
+      el.stageScroll.scrollTop = 0;
+    }
   });
 
-  el.mobileMenuBtn.addEventListener('click', () => {
-    el.rail.classList.add('open');
-    el.sidebarBackdrop.hidden = false;
-  });
-  el.closeRailBtn.addEventListener('click', closeMobileRail);
-  el.sidebarBackdrop.addEventListener('click', closeMobileRail);
-  el.mobileBackBtn.addEventListener('click', () => {
-    el.workspace.classList.remove('mobile-reading');
-  });
-
-  el.focusToggleBtn.addEventListener('click', () => toggleFocusMode());
-
-  // Search & Filter Popover
+  // Search in sidebar
   el.searchInput.addEventListener('input', () => {
     ui.search = el.searchInput.value;
     el.searchKbd.hidden = Boolean(ui.search);
-    renderStream(getFilteredItems());
+    if (ui.mode === 'reader') {
+      ui.mode = 'index';
+      ui.activeEntryId = null;
+    }
+    renderAll();
   });
 
-  el.filterToggleBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const open = el.filterPopover.hidden;
-    el.filterPopover.hidden = !open;
-    el.filterToggleBtn.setAttribute('aria-expanded', String(open));
-    el.filterToggleBtn.classList.toggle('active', open);
-    el.moreMenu.hidden = true;
+  // Delegated stage bar clicks
+  el.stageBarLeft.addEventListener('click', (e) => {
+    if (e.target.closest('#openSidebarBtn')) { toggleSidebarCollapse(window.innerWidth <= 860 ? true : false); return; }
+    if (e.target.closest('#backToIndexBtn')) { backToIndex(); }
   });
+
+  el.stageBarRight.addEventListener('click', (e) => {
+    const filterBtn = e.target.closest('#filterToggleBtn');
+    if (filterBtn) {
+      e.stopPropagation();
+      el.filterPopover.hidden = !el.filterPopover.hidden;
+      el.moreMenu.hidden = true;
+      renderStageBar(getFilteredItems());
+      return;
+    }
+    if (e.target.closest('#barPrevEntryBtn')) { stepEntry(-1); return; }
+    if (e.target.closest('#barNextEntryBtn')) { stepEntry(1); return; }
+    if (e.target.closest('#barUnderstoodBtn') && ui.activeEntryId) { toggleUnderstood(ui.activeEntryId); return; }
+    if (e.target.closest('#barFavBtn') && ui.activeEntryId) { toggleFavorite(ui.activeEntryId); }
+  });
+
+  // Filter popover
   el.filterPopover.addEventListener('click', (e) => e.stopPropagation());
-
-  el.formatSelect.addEventListener('change', () => { ui.format = el.formatSelect.value; renderStream(getFilteredItems()); });
-  el.statusSelect.addEventListener('change', () => { ui.status = el.statusSelect.value; renderStream(getFilteredItems()); });
-  el.authorSelect.addEventListener('change', () => { ui.author = el.authorSelect.value; renderStream(getFilteredItems()); });
-  el.tagSelect.addEventListener('change', () => { ui.tag = el.tagSelect.value; renderStream(getFilteredItems()); });
-  el.sortSelect.addEventListener('change', () => { ui.sort = el.sortSelect.value; renderStream(getFilteredItems()); });
+  el.formatSelect.addEventListener('change', () => { ui.format = el.formatSelect.value; renderAll(); });
+  el.statusSelect.addEventListener('change', () => { ui.status = el.statusSelect.value; renderAll(); });
+  el.authorSelect.addEventListener('change', () => { ui.author = el.authorSelect.value; renderAll(); });
+  el.tagSelect.addEventListener('change', () => { ui.tag = el.tagSelect.value; renderAll(); });
+  el.sortSelect.addEventListener('change', () => { ui.sort = el.sortSelect.value; renderAll(); });
   el.clearFiltersBtn.addEventListener('click', resetSecondaryFilters);
 
-  el.subthemeStrip.addEventListener('click', (e) => {
+  // Synthesis accordion
+  el.synthesisBox.addEventListener('click', (e) => {
+    if (!e.target.closest('#toggleSynthesisBtn') || ui.pillar === 'all') return;
+    userState.expandedSynthesis[ui.pillar] = !userState.expandedSynthesis[ui.pillar];
+    saveUserState();
+    renderIndexView(getFilteredItems());
+  });
+
+  // Sub-theme tabs
+  el.subthemeTabs.addEventListener('click', (e) => {
     const tab = e.target.closest('[data-subtheme]');
     if (!tab) return;
     ui.subtheme = tab.dataset.subtheme;
-    renderStream(getFilteredItems());
+    renderAll();
   });
 
+  // Active chips clear
   el.activeChips.addEventListener('click', (e) => {
-    if (e.target.closest('#inlineResetFilters')) resetSecondaryFilters();
+    if (e.target.closest('#inlineResetBtn')) {
+      ui.search = '';
+      el.searchInput.value = '';
+      el.searchKbd.hidden = false;
+      resetSecondaryFilters();
+    }
   });
 
-  // Stream list clicks
-  el.streamList.addEventListener('click', (e) => {
-    if (e.target.closest('#openSynthesisRow')) {
-      ui.readerMode = 'synthesis';
-      ui.activeEntryId = null;
-      el.workspace.classList.add('mobile-reading');
-      renderStream(getFilteredItems());
-      renderReaderPane();
-      return;
-    }
-    if (e.target.closest('#streamSearchAllBtn')) {
-      ui.pillar = 'all';
-      ui.subtheme = 'all';
-      ui.quickView = null;
+  // Index list clicks
+  el.entryList.addEventListener('click', (e) => {
+    if (e.target.closest('#searchAllScopeBtn')) {
+      ui.pillar = 'all'; ui.subtheme = 'all'; ui.quickView = null;
       renderAll();
       return;
     }
-    if (e.target.closest('#streamEmptyReset')) {
+    if (e.target.closest('#emptyResetBtn')) {
       resetEverything();
       return;
     }
-    const row = e.target.closest('[data-entry-id]');
-    if (row) openEntry(row.dataset.entryId);
-  });
-
-  // Reader canvas delegated clicks
-  el.readerCanvas.addEventListener('click', (e) => {
-    const jump = e.target.closest('[data-jump-pillar]');
-    if (jump) { selectPillar(jump.dataset.jumpPillar); return; }
-    const open = e.target.closest('[data-open-entry]');
-    if (open) { openEntry(open.dataset.openEntry, true); return; }
-    if (e.target.closest('#overviewOpenFirstBtn')) {
-      if (DATA.items[0]) openEntry(DATA.items[0].id, true);
+    const actionBtn = e.target.closest('[data-action]');
+    if (actionBtn) {
+      e.stopPropagation();
+      const id = actionBtn.dataset.id;
+      if (actionBtn.dataset.action === 'fav') toggleFavorite(id);
+      if (actionBtn.dataset.action === 'ok') toggleUnderstood(id);
       return;
     }
+    const row = e.target.closest('[data-open-id]');
+    if (row) openEntry(row.dataset.openId);
+  });
+
+  el.entryList.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const row = e.target.closest('[data-open-id]');
+      if (row) openEntry(row.dataset.openId);
+    }
+  });
+
+  // Reader view delegated clicks
+  el.readerView.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-open-id]');
+    if (open) { openEntry(open.dataset.openId); return; }
     const tagBtn = e.target.closest('[data-filter-tag]');
     if (tagBtn) {
-      ui.pillar = 'all';
-      ui.subtheme = 'all';
-      ui.quickView = null;
+      ui.pillar = 'all'; ui.subtheme = 'all'; ui.quickView = null;
       ui.tag = tagBtn.dataset.filterTag;
       el.tagSelect.value = ui.tag;
+      ui.mode = 'index'; ui.activeEntryId = null;
       renderAll();
       showToast(`Filtered by #${ui.tag}`);
     }
   });
 
-  // Reader scroll progress (GPU transform: scaleX)
-  el.readerScroll.addEventListener('scroll', () => {
-    const max = el.readerScroll.scrollHeight - el.readerScroll.clientHeight;
-    const ratio = max > 0 ? Math.min(1, el.readerScroll.scrollTop / max) : 0;
-    el.readerProgressBar.style.transform = `scaleX(${ratio})`;
+  // Reading scroll progress
+  el.stageScroll.addEventListener('scroll', () => {
+    if (ui.mode !== 'reader') return;
+    const max = el.stageScroll.scrollHeight - el.stageScroll.clientHeight;
+    const ratio = max > 0 ? Math.min(1, el.stageScroll.scrollTop / max) : 0;
+    el.readProgressBar.style.transform = `scaleX(${ratio})`;
   });
 
-  // Theme & Backup Menu
+  // Theme & Backup
   el.themeToggleBtn.addEventListener('click', () => {
     const current = document.documentElement.getAttribute('data-theme');
     applyTheme(current === 'dark' ? 'light' : 'dark');
@@ -1208,9 +1179,10 @@
 
   document.addEventListener('click', () => {
     el.moreMenu.hidden = true;
-    el.filterPopover.hidden = true;
-    el.filterToggleBtn.setAttribute('aria-expanded', 'false');
-    el.filterToggleBtn.classList.remove('active');
+    if (!el.filterPopover.hidden) {
+      el.filterPopover.hidden = true;
+      renderStageBar(getFilteredItems());
+    }
   });
 
   el.exportNotesBtn.addEventListener('click', () => {
@@ -1240,7 +1212,7 @@
         userState.understood = parsed.understood || {};
         userState.favorites = parsed.favorites || {};
         userState.notes = parsed.notes || {};
-        userState.lastReadId = parsed.lastReadId || null;
+        userState.expandedSynthesis = parsed.expandedSynthesis || {};
         saveUserState();
         renderAll();
         showToast('Backup imported');
@@ -1258,7 +1230,6 @@
     userState.understood = {};
     userState.favorites = {};
     userState.notes = {};
-    userState.lastReadId = null;
     saveUserState();
     renderAll();
     showToast('Reading progress cleared');
@@ -1283,7 +1254,10 @@
   el.reviewDeckSelect.addEventListener('change', () => buildReviewDeck(el.reviewDeckSelect.value));
   el.reviewShuffleBtn.addEventListener('click', shuffleReviewDeck);
 
-  // Keyboard Navigation
+  // Resize listener to show/hide mobile sidebar button cleanly
+  window.addEventListener('resize', () => renderStageBar(getFilteredItems()));
+
+  // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -1291,9 +1265,9 @@
     if (e.key === 'Escape') {
       if (!el.lightboxOverlay.hidden) { closeLightbox(); return; }
       if (!el.reviewOverlay.hidden) { closeReview(); return; }
-      if (!el.filterPopover.hidden) { el.filterPopover.hidden = true; return; }
-      if (ui.focusMode) { toggleFocusMode(false); return; }
-      if (el.rail.classList.contains('open')) { closeMobileRail(); return; }
+      if (!el.filterPopover.hidden) { el.filterPopover.hidden = true; renderStageBar(getFilteredItems()); return; }
+      if (ui.mode === 'reader') { backToIndex(); return; }
+      closeMobileSidebar();
       return;
     }
 
@@ -1308,11 +1282,9 @@
         e.preventDefault();
         ui.reviewRevealed = !ui.reviewRevealed;
         renderReviewCard();
-      } else if (e.key === 'ArrowRight') {
-        stepReview(1);
-      } else if (e.key === 'ArrowLeft') {
-        stepReview(-1);
-      } else if (e.key.toLowerCase() === 'u' && ui.reviewDeck[ui.reviewIdx]) {
+      } else if (e.key === 'ArrowRight') { stepReview(1); }
+      else if (e.key === 'ArrowLeft') { stepReview(-1); }
+      else if (e.key.toLowerCase() === 'u' && ui.reviewDeck[ui.reviewIdx]) {
         toggleUnderstood(ui.reviewDeck[ui.reviewIdx]);
         renderReviewCard();
       }
@@ -1323,21 +1295,18 @@
 
     if (e.key === '/') {
       e.preventDefault();
+      if (ui.sidebarCollapsed) toggleSidebarCollapse(false);
       el.searchInput.focus();
-    } else if (e.key === 'j' || e.key === 'ArrowDown') {
+    } else if (e.key === '[') {
       e.preventDefault();
-      stepEntry(1);
-    } else if (e.key === 'k' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      stepEntry(-1);
-    } else if (e.key.toLowerCase() === 'u' && ui.readerMode === 'entry' && ui.activeEntryId) {
-      toggleUnderstood(ui.activeEntryId);
-    } else if (e.key.toLowerCase() === 'f' && ui.readerMode === 'entry' && ui.activeEntryId) {
-      toggleFavorite(ui.activeEntryId);
-    } else if (e.key.toLowerCase() === 'z') {
-      toggleFocusMode();
+      toggleSidebarCollapse();
     } else if (e.key.toLowerCase() === 'r') {
       openReview();
+    } else if (ui.mode === 'reader') {
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'k') { e.preventDefault(); stepEntry(-1); }
+      else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'j') { e.preventDefault(); stepEntry(1); }
+      else if (e.key.toLowerCase() === 'u' && ui.activeEntryId) { toggleUnderstood(ui.activeEntryId); }
+      else if (e.key.toLowerCase() === 'f' && ui.activeEntryId) { toggleFavorite(ui.activeEntryId); }
     }
   });
 
