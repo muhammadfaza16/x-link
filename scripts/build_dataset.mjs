@@ -5,13 +5,54 @@ import { PILLARS } from './pillars_data.mjs';
 import { ANNOTATIONS_PART_1 } from './annotations_part1.mjs';
 import { ANNOTATIONS_PART_2 } from './annotations_part2.mjs';
 import { TRANSLATIONS } from './translations.mjs';
+import { ANNOTATIONS_PART_3 } from './annotations_part3.mjs';
+import { TRANSLATIONS_2, QUOTE_TRANSLATIONS, LANG_OVERRIDES } from './translations_batch2.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const rawPath = path.join(__dirname, 'raw_tweets.json');
 const rawTweets = JSON.parse(fs.readFileSync(rawPath, 'utf8'));
 
-const ALL_ANNOTATIONS = { ...ANNOTATIONS_PART_1, ...ANNOTATIONS_PART_2 };
+// Visual carousels: notes transcribed from the slides, placed into the taxonomy here
+const VISUAL_NOTES = JSON.parse(fs.readFileSync(path.join(__dirname, 'visual_notes_batch2.json'), 'utf8'));
+const VISUAL_PLACEMENT = {
+  "2133274999683436719": ["growth-marketing", "Distribution & Audience Growth"],
+  "2133014245248057541": ["learning-expression", "Accelerated Learning & Knowledge Systems"],
+  "2132830542512943392": ["thinking-decisions", "Mental Models & First Principles"],
+  "2132898484181418093": ["thinking-decisions", "Decision Rules & Prioritization"],
+  "2132920452318364082": ["growth-marketing", "Offers, Sales & Customer Obsession"],
+  "2132370951522107643": ["self-mastery", "Human Judgment & Curated Perspectives"],
+  "2132113324573696160": ["thinking-decisions", "Decision Rules & Prioritization"],
+  "2132106560063090806": ["thinking-decisions", "Mental Models & First Principles"],
+  "2127673553977770177": ["self-mastery", "Identity & Radical Life Reset", "ZH"],
+  "2131532018509078865": ["thinking-decisions", "Mental Models & First Principles"],
+  "2125641382178234707": ["thinking-decisions", "Mental Models & First Principles"],
+  "2117277625416581434": ["thinking-decisions", "Decision Rules & Prioritization"],
+  "2125303050575479022": ["thinking-decisions", "Decision Rules & Prioritization"],
+  "2125352761877274894": ["thinking-decisions", "Mental Models & First Principles"],
+  "2125321543135944822": ["self-mastery", "Personal Standards, Focus & Serenity"],
+  "2125312649969938818": ["growth-marketing", "Virality & Buyer Psychology"],
+  "2124866195556094363": ["growth-marketing", "Offers, Sales & Customer Obsession"],
+};
+const VISUAL_ANNOTATIONS = Object.fromEntries(Object.entries(VISUAL_NOTES).map(([id, v]) => {
+  const place = VISUAL_PLACEMENT[id];
+  if (!place) throw new Error(`No placement for visual post ${id}`);
+  return [id, { ...v, pillar: place[0], subtheme: place[1], lang: place[2] }];
+}));
+
+const ALL_TRANSLATIONS = { ...TRANSLATIONS, ...TRANSLATIONS_2 };
+const ALL_ANNOTATIONS = { ...ANNOTATIONS_PART_1, ...ANNOTATIONS_PART_2, ...ANNOTATIONS_PART_3, ...VISUAL_ANNOTATIONS };
+
+// Put "## Heading" lines on their own blocks so the reader renders them as headings
+function normalizeNotes(text) {
+  if (!text) return '';
+  return text
+    .replace(/\r/g, '')
+    .replace(/^(#{2,3} .+)$/gm, '\n$1\n')
+    .replace(/^#{3} /gm, '## ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
 
 function estimateReadMinutes(raw) {
   const fullText = raw.is_article ? (raw.article?.full_text || '') : (raw.text || '');
@@ -54,8 +95,9 @@ const items = rawTweets.map((raw, index) => {
     thesis: ann.thesis,
     takeaways: ann.takeaways,
     action: ann.action,
-    tags: ann.tags || [],
-    lang: ann.lang || 'EN',
+    tags: (ann.tags || []).filter(t => !/-original$/.test(t)),
+    lang: LANG_OVERRIDES[raw.id] || ann.lang || 'EN',
+    slideNotes: normalizeNotes(ann.slideNotes || ''),
     format,
     readMinutes,
     author: {
@@ -72,10 +114,12 @@ const items = rawTweets.map((raw, index) => {
     isArticle: Boolean(raw.is_article),
     articleTitle: raw.article?.title || '',
     articleCover: raw.article?.cover_image || '',
-    bodyText: TRANSLATIONS[raw.id] || (raw.is_article ? (raw.article?.full_text || raw.text || '') : (raw.text || '')),
-    originalBodyText: TRANSLATIONS[raw.id] ? (raw.is_article ? (raw.article?.full_text || raw.text || '') : (raw.text || '')) : '',
+    bodyText: ALL_TRANSLATIONS[raw.id] || (raw.is_article ? (raw.article?.full_text || raw.text || '') : (raw.text || '')),
+    originalBodyText: ALL_TRANSLATIONS[raw.id] ? (raw.is_article ? (raw.article?.full_text || raw.text || '') : (raw.text || '')) : '',
     media: raw.media || [],
-    quote: raw.quote || null,
+    quote: raw.quote
+      ? (QUOTE_TRANSLATIONS[raw.id] ? { ...raw.quote, text: QUOTE_TRANSLATIONS[raw.id], originalText: raw.quote.text } : raw.quote)
+      : null,
   };
 }).filter(Boolean);
 
@@ -107,7 +151,7 @@ for (const item of items) {
 const dataset = {
   meta: {
     title: "The Signal Archive",
-    subtitle: "94 curated X essays, visual playbooks, and sharp insights—re-indexed from scratch for deep absorption.",
+    subtitle: `${items.length} curated X essays, visual playbooks, and sharp insights, re-indexed for deep absorption`,
     generatedAt: new Date().toISOString(),
     totalItems: items.length,
     totalArticles: items.filter(i => i.isArticle).length,
@@ -128,6 +172,11 @@ fs.writeFileSync(
 );
 
 console.log('Successfully built dataset!');
+
+// Guard: no untranslated CJK / Korean / Turkish-specific text left in what the reader shows by default
+const foreign = /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af\u011f\u015f\u0131\u0130]/;
+const leftovers = items.filter(i => foreign.test(i.bodyText) || foreign.test(i.quote?.text || '') || foreign.test(i.slideNotes || ''));
+if (leftovers.length) console.warn('WARNING untranslated text in:', leftovers.map(i => i.id));
 console.log('Total items:', items.length);
 console.log('By pillar:', counts);
 console.log('Formats:', items.reduce((acc, i) => { acc[i.format] = (acc[i.format] || 0) + 1; return acc; }, {}));

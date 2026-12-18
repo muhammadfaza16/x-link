@@ -13,7 +13,7 @@ export const PILLARS = [
     ],
     synthesis: {
       headline: "Attraction is a byproduct of grounded self-possession, never self-erasure.",
-      overview: "Across 29 posts spanning Western relationship coaches, female perspectives, and blunt Chinese/Turkish commentary, one recurring pattern dominates: appeasement kills polarity, while calm self-respect sustains desire. Rather than chasing validation or buying affection with over-giving, lasting attraction stems from building a compelling life, holding clear boundaries without bitterness, staying playful, and screening for genuine character.",
+      overview: "Across posts spanning Western relationship coaches, female perspectives, and blunt Chinese/Turkish commentary, one recurring pattern dominates: appeasement kills polarity, while calm self-respect sustains desire. Rather than chasing validation or buying affection with over-giving, lasting attraction stems from building a compelling life, holding clear boundaries without bitterness, staying playful, and screening for genuine character.",
       corePrinciples: [
         "Self-possession creates polarity: care deeply and stay kind, yet never surrender your judgment, mission, or red lines to avoid disapproval.",
         "Investment builds attachment: people value what they contribute to, not what is handed to them unconditionally—stop over-investing to force reciprocity.",
@@ -37,7 +37,7 @@ export const PILLARS = [
     ],
     synthesis: {
       headline: "Great products lose to superior distribution and frictionless offers—every single time.",
-      overview: "These 18 posts and masterclasses converge on a blunt commercial truth: in an era of infinite AI-generated supply, building is no longer the bottleneck—distribution, trust, and offer design are. Winning operators obsess over the first 30 seconds of user experience, engineer raw proof instead of loud claims, frame everything around what the buyer gets, and convert rented social reach into owned channels.",
+      overview: "These posts and masterclasses converge on a blunt commercial truth: in an era of infinite AI-generated supply, building is no longer the bottleneck—distribution, trust, and offer design are. Winning operators obsess over the first 30 seconds of user experience, engineer raw proof instead of loud claims, frame everything around what the buyer gets, and convert rented social reach into owned channels.",
       corePrinciples: [
         "Design distribution before creation: choose one of the four access levers (Build, Partner, Pay, Acquire) and tailor every piece natively to its channel.",
         "Sell the Value Equation, not your resume: raise Dream Outcome and Likelihood (via proof & guarantees) while crushing Time Delay and Effort.",
@@ -83,7 +83,7 @@ export const PILLARS = [
     ],
     synthesis: {
       headline: "Passive consumption creates mental obesity; true mastery is measured by recall, output, and clarity.",
-      overview: "Combining high-leverage inputs with sharp outputs, these 14 posts demolish the myth that highlighting books or watching tutorials equals learning. Real acquisition requires desirable difficulty, rapid feedback loops, and multidisciplinary curiosity—paired with the ultimate force multiplier: articulating ideas simply and packaging stories so they stick and spread.",
+      overview: "Combining high-leverage inputs with sharp outputs, these posts demolish the myth that highlighting books or watching tutorials equals learning. Real acquisition requires desirable difficulty, rapid feedback loops, and multidisciplinary curiosity—paired with the ultimate force multiplier: articulating ideas simply and packaging stories so they stick and spread.",
       corePrinciples: [
         "Count corrections, not hours: try before studying, close the source to recall from scratch, and seek fast, honest feedback—be willing to look clumsy early.",
         "Beat the Collector's Fallacy: bookmarking feels productive, yet your brain only owns what you synthesize, teach, or apply.",
@@ -106,7 +106,7 @@ export const PILLARS = [
     ],
     synthesis: {
       headline: "You don't rise to surface resolutions—you act out the identity you secretly protect.",
-      overview: "These 11 pieces examine why most self-improvement efforts stall after two weeks. Your brain equates the familiar with safety (the Shawshank Effect), silently defending outdated identities and comfort zones. Lasting transformation requires auditing your hidden goals, pruning dead-weight inputs, mastering boring foundational discipline, and valuing hard-earned human perspective over algorithmic noise.",
+      overview: "These pieces examine why most self-improvement efforts stall after two weeks. Your brain equates the familiar with safety (the Shawshank Effect), silently defending outdated identities and comfort zones. Lasting transformation requires auditing your hidden goals, pruning dead-weight inputs, mastering boring foundational discipline, and valuing hard-earned human perspective over algorithmic noise.",
       corePrinciples: [
         "Change identity first, behavior second: surface habits collapse unless you update who you believe you are and examine the unconscious goals keeping you stuck.",
         "Master the unglamorous basics early: cook real food, know your numbers, train your body, sit comfortably in silence, and become relentlessly reliable.",
@@ -123,17 +123,41 @@ export const PILLARS = [
     accentSoft: "rgba(122, 73, 120, 0.10)",
     tagline: "Breaking income ceilings, asymmetric 80/20 systems, and permissionless AI craftsmanship.",
     subthemes: [
+      "Value Creation & Paths to Wealth",
       "AI Leverage & Modern Craft",
       "Income Ceilings, Speed & 80/20 Systems"
     ],
     synthesis: {
       headline: "Stop trading hours for linear pay—stack leverage, speed, and taste in the AI era.",
-      overview: "These 8 deep-dives map how individuals can thrive as AI commoditizes average white-collar execution. Every income tier ($5K, $10K, $100K/mo) demands shedding the exact habits that got you to the prior tier—shifting from selling time to selling outcomes, digital assets, and leveraged decisions. One focused hour a day on leveraged code, media, or high-taste craft beats ten hours of performative busyness.",
+      overview: "These deep-dives map how individuals can thrive as AI commoditizes average white-collar execution. Every income tier ($5K, $10K, $100K/mo) demands shedding the exact habits that got you to the prior tier—shifting from selling time to selling outcomes, digital assets, and leveraged decisions. One focused hour a day on leveraged code, media, or high-taste craft beats ten hours of performative busyness.",
       corePrinciples: [
         "Every income ceiling is a mindset and model ceiling: move from selling hours to selling outcomes, then to leverage, decisions, and asymmetric risk.",
         "Protect one sacred deep-work block daily: 1–3 uninterrupted morning hours on your highest-leverage asset compounds faster than reactive busywork.",
         "Use AI for revenue and craft, not generic slop: pair deep research, niche digital assets, and personal brand moats with high-taste execution.",
-        "Question every requirement and delete before optimizing: Elon Musk's 5-step algorithm and the Lazy Genius 80/20 rule reward ruthless simplification."
+        "Question every requirement and delete before optimizing: Elon Musk's 5-step algorithm and the Lazy Genius 80/20 rule reward ruthless simplification.",
+        "Money follows usefulness: become the first person people call for a problem, and stack rare skill combinations until you are number one at your intersection."
+      ]
+    }
+  },
+  {
+    id: "thinking-decisions",
+    name: "Mental Models, Decisions & Clear Thinking",
+    shortName: "Thinking & Decisions",
+    accent: "#3C6F86",
+    accentSoft: "rgba(60, 111, 134, 0.10)",
+    tagline: "First principles, reusable mental models, and rules for choosing what actually matters.",
+    subthemes: [
+      "Mental Models & First Principles",
+      "Decision Rules & Prioritization"
+    ],
+    synthesis: {
+      headline: "Most people work hard on the wrong problem; a few reusable models fix the aim before the effort.",
+      overview: "This pillar gathers the thinking tools that sit underneath every other theme: first-principles reasoning, the laws that explain how systems behave, Naval's rules for decisions, and frameworks for prioritizing. The shared lesson is leverage on judgment—break problems down to fundamentals, invert to avoid stupidity, keep deliberate slack so you can act when rare opportunities appear, and spend effort only on the few problems that matter.",
+      corePrinciples: [
+        "Reason from fundamentals, not analogy: strip a problem to what is undeniably true, then rebuild the solution from there.",
+        "Choose the problem before the effort: a well-chosen problem with average execution beats brilliant execution on the wrong one.",
+        "Use a small toolkit repeatedly: inversion, second-order effects, opportunity cost, and incentives cover most real decisions.",
+        "Protect slack and decide fast on reversible choices: unbooked capacity and clear rules let you move when asymmetric chances appear."
       ]
     }
   }

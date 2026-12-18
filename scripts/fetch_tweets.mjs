@@ -1,108 +1,31 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const linksDir = path.join(__dirname, 'links');
+const outPath = path.join(__dirname, 'raw_tweets.json');
 
-const RAW_URLS = [
-  "https://x.com/Pat_Stedman/status/2130980981381161345",
-  "https://x.com/SarahCo1844/status/2130932386070425615",
-  "https://x.com/talesamurai44/status/2130799213936079098",
-  "https://x.com/SarahCo1844/status/2130131852560302479",
-  "https://x.com/soniajihuyaar/status/2129926242547962138",
-  "https://x.com/SarahCo1844/status/2129737641755304347",
-  "https://x.com/HistoryTales_X/status/2129421824308244673",
-  "https://x.com/sxhealth101/status/2129297254968430810",
-  "https://x.com/ianwontmiss_/status/2129113167762698507",
-  "https://x.com/barrett_tt/status/2128933336307708050",
-  "https://x.com/Darkbluewp/status/2128795000288755866",
-  "https://x.com/sunnkssdseraph/status/2128807181487321146",
-  "https://x.com/codedbruhh/status/2128061106472239199",
-  "https://x.com/linghangETH/status/2128080857726607860",
-  "https://x.com/Mcfly2140/status/2128245322015011048",
-  "https://x.com/shedrinkswater/status/2128039434612621469",
-  "https://x.com/playfulbantor/status/2127734549098402207",
-  "https://x.com/Mcfly2140/status/2127170740906578395",
-  "https://x.com/thereallgame/status/2127122759851671605",
-  "https://x.com/KILLTOPARTY/status/2126679473864999320",
-  "https://x.com/shedrinkswater/status/2126710020687757785",
-  "https://x.com/Wordofwise_/status/2125708103437992389",
-  "https://x.com/JoelWBerry/status/2131771370828623981",
-  "https://x.com/sxhealth101/status/2131781132484296942",
-  "https://x.com/sxhealth101/status/2131844817952927778",
-  "https://x.com/ProsperThePhilo/status/2131319910156452085",
-  "https://x.com/DavidzhuLife/status/2131316054869893294",
-  "https://x.com/marriedmn/status/2131418739354566818",
-  "https://x.com/k2evil/status/2131140927498424575",
-  "https://x.com/Luoan_Sun/status/2130905727619551293",
-  "https://x.com/CDTEliot/status/2130828896220373299",
-  "https://x.com/BuzzMalx/status/2130631700380266700",
-  "https://x.com/VibeMarketer_/status/2130307956373872722",
-  "https://x.com/ryangrowthh/status/2128880064855204219",
-  "https://x.com/thedankoe/status/2010751592346030461",
-  "https://x.com/Tim_Denning/status/2128067965908345276",
-  "https://x.com/Tim_Denning/status/2129151888004374882",
-  "https://x.com/mscIzzz/status/2127138717294883261",
-  "https://x.com/thedankoe/status/2125643815122002300",
-  "https://x.com/navalarchive/status/2129274713507606745",
-  "https://x.com/daraladje/status/2128936278398009513",
-  "https://x.com/ZHUI0011/status/2131932117819113653",
-  "https://x.com/_khusheyyy/status/2131812360629412105",
-  "https://x.com/girisimcihisler/status/2131720734372200788",
-  "https://x.com/adele_bloch/status/2131541493391470971",
-  "https://x.com/incentivising/status/2129299036876202327",
-  "https://x.com/MaxTorchbearer/status/2129367231419359239",
-  "https://x.com/alexeixbt/status/2126090453678493739",
-  "https://x.com/Tim_Denning/status/2130242284256133195",
-  "https://x.com/MentalityOfMenX/status/2131443679021961673",
-  "https://x.com/thedarshakrana/status/2128478875944624205",
-  "https://x.com/incentivising/status/2130071373208752295",
-  "https://x.com/shipranotes/status/2126755210010009951",
-  "https://x.com/laki_0x/status/2131270740842529025",
-  "https://x.com/TommiPedruzzi/status/2129564946023555164",
-  "https://x.com/VibeMarketer_/status/2128855634582073563",
-  "https://x.com/jawestenberg/status/2128612234675024177",
-  "https://x.com/ItsMeBenChan/status/2128060101282132003",
-  "https://x.com/Gaus450/status/2127803702505545855",
-  "https://x.com/VibeMarketer_/status/2127767442130944446",
-  "https://x.com/EXM7777/status/2127433452299673994",
-  "https://x.com/HussainIbarra/status/2127428280307646572",
-  "https://x.com/IanVanagas/status/2126969009102799343",
-  "https://x.com/AIGuide_/status/2127222079712100678",
-  "https://x.com/itsalexvacca/status/2127148686765703508",
-  "https://x.com/AIGuide_/status/2126779183393120356",
-  "https://x.com/ryangrowthh/status/2126379527676797437",
-  "https://x.com/pundiranusha/status/2126224251875422365",
-  "https://x.com/irabukht/status/2126389593712767106",
-  "https://x.com/TheGeoMethod/status/2126028212925014063",
-  "https://x.com/itsalexvacca/status/2125696384003371454",
-  "https://x.com/ReadsWithOliver/status/2131026971316359523",
-  "https://x.com/dcmvlt/status/2131476091609182256",
-  "https://x.com/adrianowhoscale/status/2131419416491335871",
-  "https://x.com/fiyalkin/status/2131290374643601557",
-  "https://x.com/VibeMarketer_/status/2131097910951792700",
-  "https://x.com/shipranotes/status/2129191559656874165",
-  "https://x.com/WingsToTheSun/status/2129887738421776674",
-  "https://x.com/quotesdaily100/status/2128200589758881882",
-  "https://x.com/humanlore_/status/2129178722133533059",
-  "https://x.com/ModernStoicsHQ/status/2127462896867393856",
-  "https://x.com/Q9925912/status/2127604035922563511",
-  "https://x.com/thatguylateef/status/2127665279995912604",
-  "https://x.com/ShishiraReddy05/status/2125925661441478844",
-  "https://x.com/thedarshakrana/status/2128841011384537298",
-  "https://x.com/WorkSightHQ/status/2127744521714737259",
-  "https://x.com/WorkSightHQ/status/2127322954983960875",
-  "https://x.com/LoganTGott/status/2131426266070856146",
-  "https://x.com/stanleybystan/status/2129939018041487545",
-  "https://x.com/samuelbushii/status/2128508141612519484",
-  "https://x.com/TheMentalist_0/status/2128473742166593813",
-  "https://x.com/tuanle/status/2127094045239566601",
-  "https://x.com/humanlore_/status/2126873795516403985",
-  "https://x.com/thegreeeeat/status/2125673733285371909",
-];
+// Read every batch file in scripts/links (sorted), keep first occurrence of each tweet ID
+const batchFiles = fs.readdirSync(linksDir).filter(f => f.endsWith('.txt')).sort();
+const seenIds = new Set();
+const ALL_URLS = [];
+for (const file of batchFiles) {
+  const lines = fs.readFileSync(path.join(linksDir, file), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/);
+  for (const line of lines) {
+    const m = line.trim().match(/https?:\/\/(?:x|twitter)\.com\/[^/\s]+\/status\/(\d+)/);
+    if (!m || seenIds.has(m[1])) continue;
+    seenIds.add(m[1]);
+    ALL_URLS.push(m[0].replace('twitter.com', 'x.com'));
+  }
+}
 
-const UNIQUE_URLS = [...new Set(RAW_URLS.map(u => u.trim()))];
-
+// Incremental: keep already-fetched OK entries, only fetch new or previously failed ones
+const existing = fs.existsSync(outPath) ? JSON.parse(fs.readFileSync(outPath, 'utf8')) : [];
+const existingById = new Map(existing.filter(r => r.status === 'ok').map(r => [r.id, r]));
+const idOf = (u) => u.match(/status\/(\d+)/)[1];
+const UNIQUE_URLS = ALL_URLS.filter(u => !existingById.has(idOf(u)));
+console.log(`Batches: ${batchFiles.length} | Unique links: ${ALL_URLS.length} | Already fetched: ${ALL_URLS.length - UNIQUE_URLS.length} | To fetch: ${UNIQUE_URLS.length}`);
 function extractArticle(article) {
   if (!article) return null;
   const title = article.title || '';
@@ -258,16 +181,15 @@ async function runPool(items, concurrency, fn) {
   return results;
 }
 
-const ordered = await runPool(UNIQUE_URLS, 8, fetchOne);
-const okCount = ordered.filter(r => r.status === 'ok').length;
-const artCount = ordered.filter(r => r.is_article).length;
-const failed = ordered.filter(r => r.status !== 'ok');
+const fetched = await runPool(UNIQUE_URLS, 8, fetchOne);
+const fetchedById = new Map(fetched.map(r => [r.id, r]));
+const ordered = ALL_URLS.map(u => existingById.get(idOf(u)) || fetchedById.get(idOf(u)));
+const failed = fetched.filter(r => r.status !== 'ok');
 
-console.log(`Done! OK: ${okCount}/${ordered.length} | Articles: ${artCount} | Failed: ${failed.length}`);
+console.log(`Done! Newly fetched OK: ${fetched.length - failed.length}/${fetched.length} | New articles: ${fetched.filter(r => r.is_article).length} | Total stored: ${ordered.length}`);
 for (const fl of failed) {
   console.log(`  FAILED: ${fl.url} -> ${fl.error}`);
 }
 
-const outPath = path.join(__dirname, 'raw_tweets.json');
 fs.writeFileSync(outPath, JSON.stringify(ordered, null, 2), 'utf-8');
 console.log(`Saved to ${outPath}`);

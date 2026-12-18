@@ -411,8 +411,8 @@ export const ANNOTATIONS_PART_2 = {
     tags: ["books", "timeless-laws", "wisdom", "visual-thread"]
   },
   "2127462896867393856": {
-    pillar: "power-strategy",
-    subtheme: "Game Theory & Strategic Models",
+    pillar: "thinking-decisions",
+    subtheme: "Mental Models & First Principles",
     title: "7 Mental Models to Think Like a Strategic Genius",
     thesis: "An 8-slide visual breakdown of seven core strategic frameworks—second-order thinking, inversion, asymmetry, and leverage—for cleaner high-stakes decisions.",
     takeaways: [

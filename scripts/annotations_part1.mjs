@@ -520,8 +520,8 @@ export const ANNOTATIONS_PART_1 = {
     tags: ["deep-work", "leverage", "craftsmanship", "dan-koe"]
   },
   "2129274713507606745": {
-    pillar: "self-mastery",
-    subtheme: "Personal Standards, Focus & Serenity",
+    pillar: "thinking-decisions",
+    subtheme: "Decision Rules & Prioritization",
     title: "Naval Ravikant on Choosing What to Work On",
     thesis: "A visual quote card distilling Naval's timeless filter for selecting work that feels like play to you but looks like hard work to others.",
     takeaways: [
