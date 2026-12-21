@@ -333,6 +333,25 @@
     }).join('');
   }
 
+  function getRelatedItems(item, limit = 3) {
+    const tagSet = new Set(item.tags || []);
+    return DATA.items
+      .filter(other => other.id !== item.id)
+      .map(other => {
+        let score = 0;
+        if (other.subtheme === item.subtheme) score += 3;
+        else if (other.pillar === item.pillar) score += 1;
+        for (const t of other.tags || []) {
+          if (tagSet.has(t)) score += 2;
+        }
+        return { other, score };
+      })
+      .filter(x => x.score >= 3)
+      .sort((a, b) => b.score - a.score || Math.abs(a.other.order - item.order) - Math.abs(b.other.order - item.order))
+      .slice(0, limit)
+      .map(x => x.other);
+  }
+
   // ---------- PANE 2: Render Airy 2-Line Stream ----------
   function renderStream(items) {
     ui.filteredIds = items.map(i => i.id);
@@ -404,6 +423,8 @@
       return;
     }
 
+    let lastGroup = '';
+    const showGroupDividers = ui.sort === 'curated' && !ui.search.trim();
     el.streamList.innerHTML = chapterPinHtml + items.map(item => {
       const p = pillarMap.get(item.pillar);
       const selected = ui.readerMode === 'entry' && ui.activeEntryId === item.id;
@@ -415,7 +436,17 @@
         ? '<span class="format-article">Article</span>'
         : (item.format === 'Visual Thread' && slideCount > 1 ? `<span>${slideCount}p</span>` : '');
 
-      return `
+      let dividerHtml = '';
+      if (showGroupDividers) {
+        const groupKey = ui.pillar === 'all' ? p.shortName : item.subtheme;
+        if (groupKey !== lastGroup && !(ui.pillar !== 'all' && ui.subtheme !== 'all')) {
+          lastGroup = groupKey;
+          const dotHtml = ui.pillar === 'all' ? `<span class="pillar-dot" style="background:${esc(p.accent)}"></span>` : '';
+          dividerHtml = `<div class="stream-group-divider">${dotHtml}<span>${esc(groupKey)}</span></div>`;
+        }
+      }
+
+      return `${dividerHtml}
         <button class="stream-item ${selected ? 'selected' : ''} ${understood ? 'is-understood' : ''}" data-entry-id="${esc(item.id)}" role="option" aria-selected="${selected}">
           <div class="stream-item-title">${esc(item.title)}</div>
           <div class="stream-item-meta">
@@ -631,6 +662,26 @@
 
     const prevId = idx > 0 ? ui.filteredIds[idx - 1] : null;
     const nextId = idx >= 0 && idx < totalInList - 1 ? ui.filteredIds[idx + 1] : null;
+    const related = getRelatedItems(item, 3);
+    const relatedHtml = related.length ? `
+      <section class="related-box">
+        <div class="section-label">Related entries</div>
+        <div class="related-list">
+          ${related.map(r => {
+            const rp = pillarMap.get(r.pillar);
+            return `
+              <button class="related-row" data-open-entry="${esc(r.id)}">
+                <span class="related-row-left">
+                  <span class="pillar-dot" style="background:${esc(rp.accent)}"></span>
+                  <span class="related-row-title">${esc(r.title)}</span>
+                </span>
+                <span class="related-row-meta">${catNo(r.order)} · ${r.readMinutes}m</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : '';
 
     el.readerCanvas.innerHTML = `
       <article>
@@ -695,6 +746,8 @@
           </div>
           <textarea id="readerNoteInput" class="note-textarea" placeholder="Restate the sharpest idea in your own words to lock it in (saves locally)">${esc(noteVal)}</textarea>
         </section>
+
+        ${relatedHtml}
 
         <nav class="entry-pager" aria-label="Entry navigation">
           ${prevId ? `<button class="btn-secondary btn-compact" data-open-entry="${esc(prevId)}">← Previous</button>` : '<span></span>'}

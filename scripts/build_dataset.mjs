@@ -7,6 +7,8 @@ import { ANNOTATIONS_PART_2 } from './annotations_part2.mjs';
 import { TRANSLATIONS } from './translations.mjs';
 import { ANNOTATIONS_PART_3 } from './annotations_part3.mjs';
 import { TRANSLATIONS_2, QUOTE_TRANSLATIONS, LANG_OVERRIDES } from './translations_batch2.mjs';
+import { BATCH1_CARD_UPDATES } from './batch1_card_notes.mjs';
+import { PLACEMENT_MAP, PRIORITY_ORDER } from './reorganize_overrides.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -72,12 +74,20 @@ function classifyFormat(raw) {
 }
 
 const missing = [];
-const items = rawTweets.map((raw, index) => {
-  const ann = ALL_ANNOTATIONS[raw.id];
-  if (!ann) {
+const unplaced = [];
+const rawItems = rawTweets.map((raw) => {
+  const baseAnn = ALL_ANNOTATIONS[raw.id];
+  if (!baseAnn) {
     missing.push(raw.id);
     return null;
   }
+  const cardPatch = BATCH1_CARD_UPDATES[raw.id] || {};
+  const ann = { ...baseAnn, ...cardPatch };
+  const placed = PLACEMENT_MAP[raw.id];
+  if (!placed) unplaced.push(`${raw.id} (${ann.title})`);
+  const pillar = placed ? placed[0] : ann.pillar;
+  const subtheme = placed ? placed[1] : ann.subtheme;
+
   const format = classifyFormat(raw);
   const readMinutes = estimateReadMinutes(raw);
   const createdDate = raw.created_at ? new Date(raw.created_at) : null;
@@ -87,10 +97,9 @@ const items = rawTweets.map((raw, index) => {
 
   return {
     id: raw.id,
-    order: index + 1,
     url: raw.url,
-    pillar: ann.pillar,
-    subtheme: ann.subtheme,
+    pillar,
+    subtheme,
     title: ann.title,
     thesis: ann.thesis,
     takeaways: ann.takeaways,
@@ -127,9 +136,30 @@ if (missing.length > 0) {
   console.error('MISSING ANNOTATIONS FOR IDS:', missing);
   process.exit(1);
 }
+if (unplaced.length > 0) {
+  console.error('UNPLACED ITEMS IN PLACEMENT_MAP:', unplaced);
+  process.exit(1);
+}
+
+// Sort into the intentional progression arc: Pillar order -> Sub-theme order -> Explicit study sequence
+const pillarIdxMap = new Map(PILLARS.map((p, i) => [p.id, i]));
+const pillarMap = new Map(PILLARS.map(p => [p.id, p]));
+const priorityIdxMap = new Map(PRIORITY_ORDER.map((id, i) => [id, i]));
+
+const items = rawItems.sort((a, b) => {
+  const pa = pillarIdxMap.get(a.pillar) ?? 99;
+  const pb = pillarIdxMap.get(b.pillar) ?? 99;
+  if (pa !== pb) return pa - pb;
+  const p = pillarMap.get(a.pillar);
+  const sa = p.subthemes.indexOf(a.subtheme);
+  const sb = p.subthemes.indexOf(b.subtheme);
+  if (sa !== sb) return sa - sb;
+  const oa = priorityIdxMap.get(a.id) ?? 9999;
+  const ob = priorityIdxMap.get(b.id) ?? 9999;
+  return oa - ob;
+}).map((item, idx) => ({ ...item, order: idx + 1 }));
 
 // Validate every item's pillar and subtheme exist
-const pillarMap = new Map(PILLARS.map(p => [p.id, p]));
 for (const item of items) {
   const p = pillarMap.get(item.pillar);
   if (!p) {
