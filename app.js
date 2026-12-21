@@ -352,6 +352,21 @@
       .map(x => x.other);
   }
 
+  function updateSubthemeOverflow() {
+    const strip = el.subthemeStrip;
+    if (!strip || strip.hidden) return;
+    const hasRight = strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 4;
+    strip.classList.toggle('has-overflow-right', hasRight);
+  }
+
+  function closePopovers() {
+    el.moreMenu.hidden = true;
+    el.moreMenuBtn.setAttribute('aria-expanded', 'false');
+    el.filterPopover.hidden = true;
+    el.filterToggleBtn.setAttribute('aria-expanded', 'false');
+    el.filterToggleBtn.classList.remove('active');
+  }
+
   // ---------- PANE 2: Render Airy 2-Line Stream ----------
   function renderStream(items) {
     ui.filteredIds = items.map(i => i.id);
@@ -370,12 +385,16 @@
     if (ui.pillar !== 'all' && !ui.quickView) {
       const p = pillarMap.get(ui.pillar);
       el.subthemeStrip.hidden = false;
+      const prevScroll = el.subthemeStrip.scrollLeft;
       el.subthemeStrip.innerHTML = `
         <button class="sub-tab ${ui.subtheme === 'all' ? 'active' : ''}" data-subtheme="all">All</button>
         ${p.subthemes.map(st => `<button class="sub-tab ${ui.subtheme === st ? 'active' : ''}" data-subtheme="${esc(st)}">${esc(st)}</button>`).join('')}
       `;
+      el.subthemeStrip.scrollLeft = prevScroll;
+      requestAnimationFrame(updateSubthemeOverflow);
     } else {
       el.subthemeStrip.hidden = true;
+      el.subthemeStrip.classList.remove('has-overflow-right');
       el.subthemeStrip.innerHTML = '';
     }
 
@@ -660,8 +679,8 @@
       : (item.isArticle ? 'Full article' : 'Original post');
     const noteVal = userState.notes[item.id] || '';
 
-    const prevId = idx > 0 ? ui.filteredIds[idx - 1] : null;
-    const nextId = idx >= 0 && idx < totalInList - 1 ? ui.filteredIds[idx + 1] : null;
+    const prevItem = idx > 0 ? itemMap.get(ui.filteredIds[idx - 1]) : null;
+    const nextItem = idx >= 0 && idx < totalInList - 1 ? itemMap.get(ui.filteredIds[idx + 1]) : null;
     const related = getRelatedItems(item, 3);
     const relatedHtml = related.length ? `
       <section class="related-box">
@@ -750,8 +769,8 @@
         ${relatedHtml}
 
         <nav class="entry-pager" aria-label="Entry navigation">
-          ${prevId ? `<button class="btn-secondary btn-compact" data-open-entry="${esc(prevId)}">← Previous</button>` : '<span></span>'}
-          ${nextId ? `<button class="btn-secondary btn-compact" data-open-entry="${esc(nextId)}">Next →</button>` : '<span></span>'}
+          ${prevItem ? `<button class="pager-btn prev" data-open-entry="${esc(prevItem.id)}"><span class="pager-dir">← Previous</span><span class="pager-title">${esc(prevItem.title)}</span></button>` : '<span></span>'}
+          ${nextItem ? `<button class="pager-btn next" data-open-entry="${esc(nextItem.id)}"><span class="pager-dir">Next →</span><span class="pager-title">${esc(nextItem.title)}</span></button>` : '<span></span>'}
         </nav>
       </article>
     `;
@@ -850,6 +869,8 @@
     ui.quickView = null;
     ui.readerMode = pillarId === 'all' ? 'overview' : 'synthesis';
     ui.activeEntryId = null;
+    el.subthemeStrip.scrollLeft = 0;
+    el.streamList.scrollTop = 0;
     el.workspace.classList.remove('mobile-reading');
     closeMobileRail();
     renderAll();
@@ -859,6 +880,7 @@
     ui.quickView = view;
     ui.pillar = 'all';
     ui.subtheme = 'all';
+    el.streamList.scrollTop = 0;
     el.workspace.classList.remove('mobile-reading');
     closeMobileRail();
     const items = getFilteredItems();
@@ -890,6 +912,7 @@
       const ok = isUnderstood(id);
       if (btn) {
         btn.classList.toggle('active-ok', ok);
+        btn.setAttribute('aria-label', ok ? 'Mark unread' : 'Mark understood');
         btn.querySelector('span').textContent = ok ? 'Understood' : 'Mark understood';
       }
     } else if (ui.readerMode !== 'entry') {
@@ -908,6 +931,7 @@
       const fav = isFavorite(id);
       if (btn) {
         btn.classList.toggle('active-fav', fav);
+        btn.setAttribute('aria-label', fav ? 'Remove favorite' : 'Add favorite');
         btn.querySelector('span').textContent = fav ? 'Favorited' : 'Favorite';
         btn.querySelector('svg')?.setAttribute('fill', fav ? 'currentColor' : 'none');
       }
@@ -942,12 +966,15 @@
   function resetSecondaryFilters() {
     ui.format = 'all'; ui.status = 'all'; ui.author = 'all'; ui.tag = 'all'; ui.sort = 'curated';
     el.formatSelect.value = 'all'; el.statusSelect.value = 'all'; el.authorSelect.value = 'all'; el.tagSelect.value = 'all'; el.sortSelect.value = 'curated';
+    el.streamList.scrollTop = 0;
     renderAll();
   }
 
   function resetEverything() {
     ui.pillar = 'all'; ui.subtheme = 'all'; ui.quickView = null; ui.search = '';
     el.searchInput.value = ''; el.searchKbd.hidden = false;
+    el.subthemeStrip.scrollLeft = 0;
+    el.streamList.scrollTop = 0;
     ui.readerMode = 'overview'; ui.activeEntryId = null;
     el.workspace.classList.remove('mobile-reading');
     resetSecondaryFilters();
@@ -1090,6 +1117,7 @@
     if (!isStackViewport() && el.workspace.classList.contains('mobile-reading')) {
       el.workspace.classList.remove('mobile-reading');
     }
+    updateSubthemeOverflow();
   });
 
   el.rail.addEventListener('click', (e) => {
@@ -1113,22 +1141,32 @@
     el.filterToggleBtn.setAttribute('aria-expanded', String(open));
     el.filterToggleBtn.classList.toggle('active', open);
     el.moreMenu.hidden = true;
+    el.moreMenuBtn.setAttribute('aria-expanded', 'false');
   });
   el.filterPopover.addEventListener('click', (e) => e.stopPropagation());
 
-  el.formatSelect.addEventListener('change', () => { ui.format = el.formatSelect.value; renderStream(getFilteredItems()); });
-  el.statusSelect.addEventListener('change', () => { ui.status = el.statusSelect.value; renderStream(getFilteredItems()); });
-  el.authorSelect.addEventListener('change', () => { ui.author = el.authorSelect.value; renderStream(getFilteredItems()); });
-  el.tagSelect.addEventListener('change', () => { ui.tag = el.tagSelect.value; renderStream(getFilteredItems()); });
-  el.sortSelect.addEventListener('change', () => { ui.sort = el.sortSelect.value; renderStream(getFilteredItems()); });
+  el.formatSelect.addEventListener('change', () => { ui.format = el.formatSelect.value; el.streamList.scrollTop = 0; renderStream(getFilteredItems()); });
+  el.statusSelect.addEventListener('change', () => { ui.status = el.statusSelect.value; el.streamList.scrollTop = 0; renderStream(getFilteredItems()); });
+  el.authorSelect.addEventListener('change', () => { ui.author = el.authorSelect.value; el.streamList.scrollTop = 0; renderStream(getFilteredItems()); });
+  el.tagSelect.addEventListener('change', () => { ui.tag = el.tagSelect.value; el.streamList.scrollTop = 0; renderStream(getFilteredItems()); });
+  el.sortSelect.addEventListener('change', () => { ui.sort = el.sortSelect.value; el.streamList.scrollTop = 0; renderStream(getFilteredItems()); });
   el.clearFiltersBtn.addEventListener('click', resetSecondaryFilters);
 
   el.subthemeStrip.addEventListener('click', (e) => {
     const tab = e.target.closest('[data-subtheme]');
     if (!tab) return;
     ui.subtheme = tab.dataset.subtheme;
+    el.streamList.scrollTop = 0;
     renderStream(getFilteredItems());
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   });
+  el.subthemeStrip.addEventListener('scroll', updateSubthemeOverflow, { passive: true });
+  el.subthemeStrip.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.subthemeStrip.scrollWidth > el.subthemeStrip.clientWidth) {
+      e.preventDefault();
+      el.subthemeStrip.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
 
   el.activeChips.addEventListener('click', (e) => {
     if (e.target.closest('#inlineResetFilters')) resetSecondaryFilters();
@@ -1181,17 +1219,16 @@
 
   el.moreMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    el.moreMenu.hidden = !el.moreMenu.hidden;
-    el.filterPopover.hidden = true;
-  });
-  el.moreMenu.addEventListener('click', (e) => e.stopPropagation());
-
-  document.addEventListener('click', () => {
-    el.moreMenu.hidden = true;
+    const open = el.moreMenu.hidden;
+    el.moreMenu.hidden = !open;
+    el.moreMenuBtn.setAttribute('aria-expanded', String(open));
     el.filterPopover.hidden = true;
     el.filterToggleBtn.setAttribute('aria-expanded', 'false');
     el.filterToggleBtn.classList.remove('active');
   });
+  el.moreMenu.addEventListener('click', (e) => e.stopPropagation());
+
+  document.addEventListener('click', closePopovers);
 
   el.exportNotesBtn.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(userState, null, 2)], { type: 'application/json' });
@@ -1250,13 +1287,26 @@
   el.reviewShuffleBtn.addEventListener('click', shuffleReviewDeck);
 
   document.addEventListener('keydown', (e) => {
-    const tag = document.activeElement?.tagName;
+    const activeEl = document.activeElement;
+    const tag = activeEl?.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
     if (e.key === 'Escape') {
       if (!el.lightboxOverlay.hidden) { closeLightbox(); return; }
       if (!el.reviewOverlay.hidden) { closeReview(); return; }
-      if (!el.filterPopover.hidden) { el.filterPopover.hidden = true; return; }
+      if (!el.filterPopover.hidden || !el.moreMenu.hidden) { closePopovers(); return; }
+      if (activeEl === el.searchInput) {
+        if (ui.search) {
+          ui.search = '';
+          el.searchInput.value = '';
+          el.searchKbd.hidden = false;
+          el.streamList.scrollTop = 0;
+          renderStream(getFilteredItems());
+        } else {
+          el.searchInput.blur();
+        }
+        return;
+      }
       if (ui.focusMode) { toggleFocusMode(false); return; }
       if (el.rail.classList.contains('open')) { closeMobileRail(); return; }
       if (isStackViewport() && el.workspace.classList.contains('mobile-reading')) {
@@ -1272,8 +1322,12 @@
       return;
     }
 
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
     if (!el.reviewOverlay.hidden && !typing) {
-      if (e.code === 'Space') { e.preventDefault(); ui.reviewRevealed = !ui.reviewRevealed; renderReviewCard(); }
+      if (e.code === 'Space' && (tag !== 'BUTTON' || activeEl?.id === 'revealCardBtn')) {
+        e.preventDefault(); ui.reviewRevealed = !ui.reviewRevealed; renderReviewCard();
+      }
       else if (e.key === 'ArrowRight') stepReview(1);
       else if (e.key === 'ArrowLeft') stepReview(-1);
       else if (e.key.toLowerCase() === 'u' && ui.reviewDeck[ui.reviewIdx]) { toggleUnderstood(ui.reviewDeck[ui.reviewIdx]); renderReviewCard(); }

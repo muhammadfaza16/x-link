@@ -108,11 +108,17 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 :focus-visible { outline: none; box-shadow: var(--focus-ring); }
 [hidden] { display: none !important; }
 
-/* Subtle Scrollbars */
-::-webkit-scrollbar { width: 6px; height: 6px; }
+/* Subtle Scrollbars (quiet at rest, crisp on hover) */
+::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; }
+.rail-scroll:hover::-webkit-scrollbar-thumb,
+.stream-list:hover::-webkit-scrollbar-thumb,
+.reader-scroll:hover::-webkit-scrollbar-thumb,
+.review-card:hover::-webkit-scrollbar-thumb { background: var(--border-strong); }
 ::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }
+
+::selection { background: var(--accent-soft); color: var(--ink); }
 
 /* ---------- 3-Pane Workspace ---------- */
 .workspace {
@@ -440,6 +446,8 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 .rail-review-btn {
   width: 100%;
+  height: 32px;
+  font-size: 12.5px;
   justify-content: flex-start;
   padding: 0 11px;
 }
@@ -495,7 +503,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   z-index: 80;
 }
 
-.popover-up { bottom: calc(100% + 8px); left: 0; }
+.popover-up { bottom: calc(100% + 8px); right: 0; }
 
 .popover-item {
   width: 100%;
@@ -667,9 +675,12 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   overflow-y: hidden;
   scrollbar-width: none;
   margin: 0 -14px -10px;
-  padding: 2px 24px 0 14px;
-  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  padding: 2px 18px 0 14px;
+}
+
+.subtheme-strip.has-overflow-right {
+  -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 84%, transparent 100%);
 }
 
 .subtheme-strip::-webkit-scrollbar { display: none; }
@@ -863,10 +874,11 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 14px 12px 5px;
+  padding: 18px 12px 6px;
   font-size: 11px;
   line-height: 16px;
   font-weight: 500;
+  letter-spacing: 0.01em;
   color: var(--ink-muted);
   user-select: none;
 }
@@ -972,6 +984,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
+  transition: transform 80ms linear;
 }
 
 .reader-bar {
@@ -1036,6 +1049,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   line-height: 1.1;
   font-weight: 300;
   letter-spacing: -0.015em;
+  text-wrap: balance;
   margin: 0 0 14px;
   max-width: 19ch;
   color: var(--ink);
@@ -1045,6 +1059,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   font-size: 14.5px;
   line-height: 24px;
   font-weight: 400;
+  text-wrap: pretty;
   color: var(--ink-secondary);
   max-width: 54ch;
   margin: 0 0 32px;
@@ -1146,6 +1161,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   font-size: 22px;
   line-height: 29px;
   font-weight: 400;
+  text-wrap: balance;
   margin: 0;
   color: var(--ink);
 }
@@ -1193,6 +1209,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   line-height: 1.14;
   font-weight: 300;
   letter-spacing: -0.015em;
+  text-wrap: balance;
   margin: 0 0 18px;
   color: var(--ink);
 }
@@ -1202,6 +1219,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   font-size: 21px;
   line-height: 31px;
   font-weight: 400;
+  text-wrap: balance;
   color: var(--ink);
   margin: 0 0 20px;
   padding-left: 16px;
@@ -1211,42 +1229,40 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .chapter-overview {
   font-size: 14.5px;
   line-height: 24px;
+  text-wrap: pretty;
   color: var(--ink-secondary);
-  margin: 0 0 28px;
+  margin: 0 0 30px;
 }
 
 .chapter-section-label {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--ink-muted);
-  margin: 0 0 12px;
+  margin: 0 0 4px;
 }
 
 .chapter-principles {
   list-style: none;
-  margin: 0 0 24px;
+  margin: 0 0 26px;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  border-top: 1px solid var(--border);
 }
 
 .chapter-principles li {
   position: relative;
-  padding: 12px 16px 12px 28px;
-  border-radius: var(--r-control);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
-  font-size: 13.5px;
-  line-height: 22px;
+  padding: 15px 4px 15px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 22.5px;
+  text-wrap: pretty;
   color: var(--ink-secondary);
 }
 
 .chapter-principles li::before {
   content: "";
   position: absolute;
-  left: 12px;
-  top: 20px;
+  left: 2px;
+  top: 24px;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -1254,14 +1270,13 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 
 .chapter-note {
-  padding: 12px 16px;
-  border-radius: var(--r-control);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--border-strong);
   font-size: 13px;
-  line-height: 20px;
-  color: var(--ink-secondary);
-  margin-bottom: 28px;
+  line-height: 21px;
+  text-wrap: pretty;
+  color: var(--ink-muted);
+  margin-bottom: 30px;
 }
 
 /* Mode C: Slender Editorial Entry Reader */
@@ -1282,6 +1297,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   line-height: 1.16;
   font-weight: 300;
   letter-spacing: -0.015em;
+  text-wrap: balance;
   margin: 0 0 18px;
   color: var(--ink);
 }
@@ -1343,6 +1359,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   font-size: 19px;
   line-height: 29px;
   font-weight: 400;
+  text-wrap: pretty;
   color: var(--ink);
   margin: 0 0 20px;
 }
@@ -1477,7 +1494,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   color: var(--ink);
 }
 
-.source-prose p { margin: 0 0 16px; }
+.source-prose p { margin: 0 0 16px; text-wrap: pretty; }
 
 .source-prose blockquote {
   margin: 20px 0;
@@ -1564,12 +1581,38 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .note-textarea:focus { border-color: var(--ink); background: var(--surface); }
 
 .entry-pager {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  padding-top: 20px;
+  padding-top: 22px;
   border-top: 1px solid var(--border);
+}
+
+.pager-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+.pager-btn:hover { background: var(--bg-subtle); border-color: var(--border); }
+.pager-btn.next { text-align: right; align-items: flex-end; }
+.pager-dir { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+.pager-title {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 /* ---------- Fullscreen Lightbox ---------- */
@@ -1666,6 +1709,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   font-size: 28px;
   line-height: 1.2;
   font-weight: 300;
+  text-wrap: balance;
   margin: 12px 0;
   color: var(--ink);
 }
@@ -1802,7 +1846,8 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .pickup-actions { flex-wrap: wrap; }
   .related-row { align-items: flex-start; padding: 10px; }
   .related-row-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .entry-pager .btn-compact { height: 36px; padding: 0 14px; }
+  .entry-pager { gap: 8px; }
+  .pager-btn { padding: 10px; background: var(--bg-subtle); border-color: var(--border); }
 
   /* Full-screen native feel for Recall Studio on phones */
   .modal-overlay { padding: 0; }
@@ -1841,4 +1886,11 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .entry-title { font-size: 23px; }
   .review-header { gap: 8px; }
   .review-deck-select { min-width: 126px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
