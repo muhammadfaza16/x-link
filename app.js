@@ -596,16 +596,16 @@
     el.readerContext.textContent = `${catNo(item.order)}${idx >= 0 ? ` · ${idx + 1} of ${totalInList}` : ''}`;
 
     el.readerBarActions.innerHTML = `
-      <button class="btn-secondary btn-compact ${ok ? 'active-ok' : ''}" id="entryUnderstoodBtn" title="Mark understood (U)">
+      <button class="btn-secondary btn-compact ${ok ? 'active-ok' : ''}" id="entryUnderstoodBtn" title="Mark understood (U)" aria-label="${ok ? 'Mark unread' : 'Mark understood'}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>${ok ? 'Understood' : 'Mark understood'}</span>
+        <span class="reader-action-label">${ok ? 'Understood' : 'Mark understood'}</span>
       </button>
-      <button class="btn-secondary btn-compact ${fav ? 'active-fav' : ''}" id="entryFavBtn" title="Favorite (F)">
+      <button class="btn-secondary btn-compact ${fav ? 'active-fav' : ''}" id="entryFavBtn" title="Favorite (F)" aria-label="${fav ? 'Remove favorite' : 'Add favorite'}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        <span>${fav ? 'Favorited' : 'Favorite'}</span>
+        <span class="reader-action-label">${fav ? 'Favorited' : 'Favorite'}</span>
       </button>
-      <a class="btn-secondary btn-compact" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="Open original on X">
-        <span>On X</span>
+      <a class="btn-secondary btn-compact" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="Open original on X" aria-label="Open original on X">
+        <span class="reader-action-label">On X</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
       </a>
     `;
@@ -914,9 +914,11 @@
     }
   }
 
+  const isDrawerViewport = () => window.innerWidth <= 1180;
+  const isStackViewport = () => window.innerWidth <= 900;
+
   function toggleRailCollapse(force) {
-    const isMobile = window.innerWidth <= 900;
-    if (isMobile) {
+    if (isDrawerViewport()) {
       const open = typeof force === 'boolean' ? force : !el.rail.classList.contains('open');
       el.rail.classList.toggle('open', open);
       el.sidebarBackdrop.hidden = !open;
@@ -1078,10 +1080,17 @@
   // ---------- Events ----------
   el.brandHomeBtn.addEventListener('click', (e) => { e.preventDefault(); resetEverything(); });
   el.collapseRailBtn.addEventListener('click', () => toggleRailCollapse());
-  el.reopenRailBtn.addEventListener('click', () => toggleRailCollapse(window.innerWidth <= 900 ? true : false));
+  el.reopenRailBtn.addEventListener('click', () => toggleRailCollapse(isDrawerViewport() ? true : false));
   el.sidebarBackdrop.addEventListener('click', closeMobileRail);
   el.mobileBackBtn.addEventListener('click', () => el.workspace.classList.remove('mobile-reading'));
   el.focusToggleBtn.addEventListener('click', () => toggleFocusMode());
+
+  window.addEventListener('resize', () => {
+    if (!isDrawerViewport() && el.rail.classList.contains('open')) closeMobileRail();
+    if (!isStackViewport() && el.workspace.classList.contains('mobile-reading')) {
+      el.workspace.classList.remove('mobile-reading');
+    }
+  });
 
   el.rail.addEventListener('click', (e) => {
     if (e.target.closest('[data-scope="all"]')) { selectPillar('all'); return; }
@@ -1234,7 +1243,7 @@
   el.lightboxPrevBtn.addEventListener('click', () => { ui.lightboxIdx = (ui.lightboxIdx - 1 + ui.lightboxSlides.length) % ui.lightboxSlides.length; renderLightbox(); });
   el.lightboxNextBtn.addEventListener('click', () => { ui.lightboxIdx = (ui.lightboxIdx + 1) % ui.lightboxSlides.length; renderLightbox(); });
 
-  el.reviewModeBtn.addEventListener('click', openReview);
+  el.reviewModeBtn.addEventListener('click', () => { closeMobileRail(); openReview(); });
   el.reviewCloseBtn.addEventListener('click', closeReview);
   el.reviewOverlay.addEventListener('click', (e) => { if (e.target === el.reviewOverlay) closeReview(); });
   el.reviewDeckSelect.addEventListener('change', () => buildReviewDeck(el.reviewDeckSelect.value));
@@ -1250,6 +1259,10 @@
       if (!el.filterPopover.hidden) { el.filterPopover.hidden = true; return; }
       if (ui.focusMode) { toggleFocusMode(false); return; }
       if (el.rail.classList.contains('open')) { closeMobileRail(); return; }
+      if (isStackViewport() && el.workspace.classList.contains('mobile-reading')) {
+        el.workspace.classList.remove('mobile-reading');
+        return;
+      }
       return;
     }
 

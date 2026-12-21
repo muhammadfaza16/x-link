@@ -119,6 +119,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   display: grid;
   grid-template-columns: var(--rail-w) var(--stream-w) minmax(0, 1fr);
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
   transition: grid-template-columns var(--t-med) var(--ease);
@@ -284,7 +285,10 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   min-width: 0;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .rail-header {
@@ -517,7 +521,9 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   min-width: 0;
+  padding-top: env(safe-area-inset-top);
 }
 
 .stream-header {
@@ -720,7 +726,9 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .stream-list {
   flex: 1;
   overflow-y: auto;
-  padding: 8px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 8px calc(16px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -944,7 +952,9 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   min-width: 0;
+  padding-top: env(safe-area-inset-top);
 }
 
 .reader-progress-track {
@@ -999,11 +1009,13 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .reader-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 44px 52px 88px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 44px 52px calc(88px + env(safe-area-inset-bottom));
 }
 
 .reader-canvas {
-  max-width: 640px;
+  max-width: 660px;
   margin: 0 auto;
 }
 
@@ -1679,25 +1691,49 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1120px) {
-  :root { --rail-w: 228px; --stream-w: 308px; }
-  .reader-scroll { padding: 32px 28px 64px; }
+
+/* Wide Desktop (>= 1600px): balanced extra breathing room */
+@media (min-width: 1600px) {
+  :root { --rail-w: 264px; --stream-w: 380px; }
+  .reader-scroll { padding: 56px 64px calc(96px + env(safe-area-inset-bottom)); }
+  .reader-canvas { max-width: 680px; }
 }
 
-@media (max-width: 900px) {
-  .workspace { grid-template-columns: 1fr; position: relative; }
+/* Standard Laptop (1181px – 1360px): slightly tighter sidebars so reader stays spacious */
+@media (max-width: 1360px) {
+  :root { --rail-w: 232px; --stream-w: 316px; }
+  .reader-scroll { padding: 40px 40px calc(80px + env(safe-area-inset-bottom)); }
+}
+
+/* Tablet Landscape / Small Laptop (901px – 1180px): 2-pane stream + reader with drawer rail */
+@media (max-width: 1180px) {
+  :root { --stream-w: 312px; }
+  .workspace { grid-template-columns: var(--stream-w) minmax(0, 1fr); position: relative; }
+  .workspace.rail-collapsed { grid-template-columns: var(--stream-w) minmax(0, 1fr); }
+  .workspace.is-focus { grid-template-columns: 0px minmax(0, 1fr); }
+  .workspace.is-focus .stream { visibility: hidden; overflow: hidden; border-right: none; }
   .reopen-rail-btn { display: inline-flex; }
   .rail {
     position: fixed;
     top: 0; left: 0; bottom: 0;
-    width: 264px;
+    width: min(276px, 84vw);
     z-index: 65;
     transform: translateX(-100%);
+    visibility: visible !important;
     transition: transform var(--t-med) var(--ease);
     box-shadow: var(--shadow-float);
+    border-right: 1px solid var(--border);
   }
-  .rail.open { transform: translateX(0); visibility: visible !important; }
+  .rail.open { transform: translateX(0); }
   .sidebar-backdrop { position: fixed; inset: 0; background: var(--overlay); z-index: 60; }
+  .reader-scroll { padding: 36px 32px calc(72px + env(safe-area-inset-bottom)); }
+}
+
+/* Tablet Portrait & Mobile (<= 900px): full-screen stream / reader stack */
+@media (max-width: 900px) {
+  .workspace,
+  .workspace.rail-collapsed,
+  .workspace.is-focus { grid-template-columns: 1fr; }
   .stream { width: 100%; border-right: none; }
   .reader-pane {
     position: fixed;
@@ -1709,7 +1745,100 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .workspace.mobile-reading .reader-pane { transform: translateX(0); }
   .mobile-back-btn { display: inline-flex; }
   #focusToggleBtn { display: none; }
-  .reader-scroll { padding: 24px 20px 64px; }
-  .spectrum-legend { grid-template-columns: 1fr; }
+  .reader-bar { padding: 0 16px; }
+  .reader-scroll { padding: 28px 32px calc(72px + env(safe-area-inset-bottom)); }
+  .reader-canvas { max-width: 660px; }
+  .frontispiece-title { font-size: clamp(28px, 5vw, 38px); }
+  .chapter-title { font-size: clamp(26px, 4.5vw, 34px); }
+  .entry-title { font-size: clamp(25px, 4.2vw, 32px); }
+  .gallery-main-img { max-height: 62dvh; }
   .review-hints { display: none; }
+}
+
+/* Phones (<= 640px): crisp single-hand usability, zero bar overflow, iOS safe sizes */
+@media (max-width: 640px) {
+  :root { --bar-h: 54px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .nav-row { height: 38px; }
+  .stream-header { padding: 10px 14px; }
+  .stream-item { padding: 13px 12px; }
+  .search-input,
+  .filter-select,
+  .note-textarea { font-size: 16px; }
+  .search-input { height: 36px; }
+  .search-kbd { display: none; }
+  .filter-popover {
+    position: fixed;
+    top: calc(104px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 124px - env(safe-area-inset-top));
+    overflow-y: auto;
+  }
+  .reader-bar { padding: 0 10px; gap: 6px; }
+  .reader-bar-left, .reader-bar-right { gap: 4px; }
+  .reader-context { display: none; }
+  .reader-action-label { display: none; }
+  .reader-bar-right .btn-compact {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .reader-scroll { padding: 20px 18px calc(80px + env(safe-area-inset-bottom)); }
+  .entry-title { font-size: 26px; line-height: 1.2; margin-bottom: 14px; }
+  .entry-byline { padding-bottom: 16px; margin-bottom: 20px; }
+  .brief-box { padding: 18px 18px; margin-bottom: 26px; }
+  .brief-thesis { font-size: 17.5px; line-height: 26px; }
+  .source-prose { font-size: 17px; line-height: 1.72; }
+  .gallery-stage { min-height: 200px; }
+  .gallery-main-img { max-height: 52dvh; }
+  .gallery-nav { width: 32px; height: 32px; }
+  .gallery-nav.prev { left: 8px; }
+  .gallery-nav.next { right: 8px; }
+  .spectrum-legend { grid-template-columns: 1fr; }
+  .pickup-card { padding: 18px; }
+  .pickup-head { flex-wrap: wrap; gap: 4px 10px; }
+  .pickup-actions { flex-wrap: wrap; }
+  .related-row { align-items: flex-start; padding: 10px; }
+  .related-row-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .entry-pager .btn-compact { height: 36px; padding: 0 14px; }
+
+  /* Full-screen native feel for Recall Studio on phones */
+  .modal-overlay { padding: 0; }
+  .review-studio {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: none;
+    border-radius: 0;
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+  .review-card { flex: 1; min-height: 0; padding: 20px 18px; }
+  .review-card-title { font-size: 22px; }
+  .review-controls { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+
+  /* Mobile lightbox spacing */
+  .lightbox-overlay { padding: 14px; }
+  .lightbox-stage { max-width: 100vw; }
+  .lightbox-stage img { max-width: 96vw; max-height: 76dvh; }
+  .lightbox-close { top: calc(12px + env(safe-area-inset-top)); right: 12px; }
+  .lightbox-nav { top: auto; bottom: calc(20px + env(safe-area-inset-bottom)); transform: none; }
+  .lightbox-nav.prev { left: 20px; }
+  .lightbox-nav.next { right: 20px; }
+
+  .toast {
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+}
+
+/* Very small phones (<= 360px) */
+@media (max-width: 360px) {
+  .reader-scroll { padding: 16px 14px calc(72px + env(safe-area-inset-bottom)); }
+  .entry-title { font-size: 23px; }
+  .review-header { gap: 8px; }
+  .review-deck-select { min-width: 126px; }
 }
