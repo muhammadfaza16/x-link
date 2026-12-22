@@ -4,33 +4,33 @@
    ========================================================================== */
 
 :root {
-  /* High-Contrast Three-Step Paper Palette (Light) */
-  --bg-rail: #f2f0eb;
-  --bg-stream: #f8f7f4;
+  /* Strong-Contrast Three-Step Paper Palette (Light) */
+  --bg-rail: #e7e3da;
+  --bg-stream: #f1eee7;
   --surface: #ffffff;
-  --bg-subtle: #f7f6f2;
-  --bg-hover: #eae6de;
-  --border: #e4e0d8;
-  --border-strong: #ccc6ba;
+  --bg-subtle: #f4f1ea;
+  --bg-hover: #e1dcd1;
+  --border: #cfc8bc;
+  --border-strong: #9f9687;
 
-  /* Crisp Three-Tier Ink */
-  --ink: #141210;
-  --ink-secondary: #433f39;
-  --ink-muted: #6e685e;
+  /* Sharp Three-Tier Ink (WCAG AA+ / AAA) */
+  --ink: #0f0e0c;
+  --ink-secondary: #2c2925;
+  --ink-muted: #524d45;
 
   /* Single World Accent + Toned Semantics */
-  --accent: #9a3f2f;
-  --accent-soft: rgba(154, 63, 47, 0.10);
-  --positive: #15803d;
-  --positive-soft: rgba(21, 128, 61, 0.10);
-  --negative: #dc2626;
-  --star: #a16207;
-  --star-soft: rgba(161, 98, 7, 0.12);
+  --accent: #8c2d1d;
+  --accent-soft: rgba(140, 45, 29, 0.12);
+  --positive: #116b32;
+  --positive-soft: rgba(17, 107, 50, 0.12);
+  --negative: #b91c1c;
+  --star: #854d0e;
+  --star-soft: rgba(133, 77, 14, 0.14);
 
-  /* Light Depth */
-  --shadow-active: 0 1px 2px rgba(20, 18, 16, 0.07);
-  --shadow-float: 0 12px 32px rgba(20, 18, 16, 0.12), 0 2px 6px rgba(20, 18, 16, 0.05);
-  --overlay: rgba(20, 18, 16, 0.46);
+  /* Crisp Light Depth */
+  --shadow-active: 0 1px 3px rgba(15, 14, 12, 0.10), 0 0 0 1px rgba(15, 14, 12, 0.04);
+  --shadow-float: 0 14px 36px rgba(15, 14, 12, 0.18), 0 2px 8px rgba(15, 14, 12, 0.08);
+  --overlay: rgba(15, 14, 12, 0.56);
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
 
   /* Slender Editorial Font Stack */
@@ -57,29 +57,29 @@
 }
 
 [data-theme="dark"] {
-  --bg-rail: #0f0e0d;
-  --bg-stream: #141312;
-  --surface: #191816;
-  --bg-subtle: #201e1c;
-  --bg-hover: #262421;
-  --border: rgba(244, 241, 234, 0.10);
-  --border-strong: rgba(244, 241, 234, 0.20);
+  --bg-rail: #080807;
+  --bg-stream: #100f0e;
+  --surface: #1b1917;
+  --bg-subtle: #23211e;
+  --bg-hover: #2d2a26;
+  --border: rgba(255, 255, 255, 0.18);
+  --border-strong: rgba(255, 255, 255, 0.34);
 
-  --ink: #f4f1ea;
-  --ink-secondary: #c2bcb2;
-  --ink-muted: #8e887e;
+  --ink: #faf8f3;
+  --ink-secondary: #d9d4cb;
+  --ink-muted: #aba499;
 
-  --accent: #e07d6b;
-  --accent-soft: rgba(224, 125, 107, 0.16);
-  --positive: #4ade80;
-  --positive-soft: rgba(74, 222, 128, 0.14);
-  --negative: #f87171;
-  --star: #facc15;
-  --star-soft: rgba(250, 204, 21, 0.14);
+  --accent: #f08a77;
+  --accent-soft: rgba(240, 138, 119, 0.20);
+  --positive: #5ce08c;
+  --positive-soft: rgba(92, 224, 140, 0.16);
+  --negative: #ff7b7b;
+  --star: #fde047;
+  --star-soft: rgba(253, 224, 71, 0.16);
 
-  --shadow-active: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-float: 0 18px 44px rgba(0, 0, 0, 0.55);
-  --overlay: rgba(6, 5, 4, 0.72);
+  --shadow-active: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-float: 0 20px 48px rgba(0, 0, 0, 0.68);
+  --overlay: rgba(0, 0, 0, 0.78);
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
 }
 
@@ -421,7 +421,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 .nav-row.active {
   background: var(--surface);
-  border-color: var(--border);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-active);
   color: var(--ink);
 }
@@ -802,7 +802,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 .stream-item.selected {
   background: var(--surface);
-  border-color: var(--border);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-active);
 }
 
@@ -1909,7 +1909,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   position: sticky;
   top: 0;
   z-index: 40;
-  background: color-mix(in srgb, var(--bg-stream) 88%, transparent);
+  background: color-mix(in srgb, var(--bg-stream) 94%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
@@ -1954,14 +1954,14 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 
 .home-nav-link.active {
-  color: var(--ink);
+  color: var(--surface);
   font-weight: 500;
-  background: var(--surface);
-  box-shadow: var(--shadow-active);
+  background: var(--ink);
 }
 
 [data-theme="dark"] .home-nav-link.active {
-  background: var(--bg-hover);
+  color: var(--bg-rail);
+  background: var(--ink);
 }
 
 .home-nav-count {
@@ -2065,16 +2065,16 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 
 .home-tab.active {
-  color: var(--ink);
+  color: var(--surface);
   font-weight: 500;
-  background: var(--surface);
-  border-color: var(--border);
-  box-shadow: var(--shadow-active);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 [data-theme="dark"] .home-tab.active {
-  background: var(--bg-hover);
-  border-color: var(--border-strong);
+  color: var(--bg-rail);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 .home-search-wrap {
@@ -2099,17 +2099,24 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   min-height: 228px;
+  box-shadow: 0 1px 2px rgba(15, 14, 12, 0.05);
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
 
 .home-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-active);
+  border-color: var(--ink);
+  box-shadow: 0 4px 14px rgba(15, 14, 12, 0.10);
   transform: translateY(-1px);
+}
+
+[data-theme="dark"] .home-card {
+  box-shadow: none;
 }
 
 [data-theme="dark"] .home-card:hover {
   background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
 }
 
 .home-card-stretched {
@@ -2137,7 +2144,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   line-height: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .home-card-type.is-article { color: var(--accent); }
