@@ -329,22 +329,14 @@
   `;
 
   function buildHomeSpecimenSvg(matchIds) {
-    const cols = 14;
-    const cell = 24;
-    const padX = 12;
-    const padY = 10;
+    // Compact horizontal 49 x 2 archival barcode matrix (= 98 exact marks)
+    const cols = 49;
+    const cell = 11;
+    const padX = 4;
+    const padY = 4;
     const rows = Math.ceil(HOME_TWEETS.length / cols);
     const w = padX * 2 + cols * cell;
     const h = padY * 2 + rows * cell;
-
-    // Quiet architectural registration grid
-    const gridLines = [];
-    for (let c = 0; c <= cols; c += 7) {
-      const x = padX + c * cell;
-      gridLines.push(`<line x1="${x}" y1="${padY - 4}" x2="${x}" y2="${h - padY + 4}" stroke="var(--border)" stroke-width="0.75" stroke-dasharray="2 2"/>`);
-    }
-    gridLines.push(`<line x1="${padX - 4}" y1="${padY}" x2="${w - padX + 4}" y2="${padY}" stroke="var(--border)" stroke-width="0.75"/>`);
-    gridLines.push(`<line x1="${padX - 4}" y1="${h - padY}" x2="${w - padX + 4}" y2="${h - padY}" stroke="var(--border)" stroke-width="0.75"/>`);
 
     const cells = HOME_TWEETS.map((item, idx) => {
       const col = idx % cols;
@@ -356,23 +348,23 @@
 
       let mark = '';
       if (item.type === 'article') {
-        mark = `<rect x="${cx - 5.5}" y="${cy - 5.5}" width="11" height="11" rx="1.8" fill="var(--accent)"/>`;
+        mark = `<rect x="${cx - 3.1}" y="${cy - 3.1}" width="6.2" height="6.2" rx="1" fill="var(--accent)"/>`;
       } else if (item.type === 'thread') {
-        mark = `<rect x="${cx - 5.5}" y="${cy - 5.5}" width="11" height="11" rx="1.8" fill="none" stroke="var(--ink)" stroke-width="1.35"/><rect x="${cx - 2.3}" y="${cy - 2.3}" width="4.6" height="4.6" rx="0.6" fill="var(--ink)"/>`;
+        mark = `<rect x="${cx - 3.1}" y="${cy - 3.1}" width="6.2" height="6.2" rx="1" fill="none" stroke="var(--ink)" stroke-width="1"/><rect x="${cx - 1.2}" y="${cy - 1.2}" width="2.4" height="2.4" fill="var(--ink)"/>`;
       } else {
-        mark = `<circle cx="${cx}" cy="${cy}" r="4.2" fill="var(--ink)"/>`;
+        mark = `<circle cx="${cx}" cy="${cy}" r="2.4" fill="var(--ink)"/>`;
       }
 
       return `
         <g class="specimen-cell ${active ? '' : 'is-dim'}" data-specimen-idx="${idx}" data-specimen-url="${esc(item.url)}" tabindex="0" role="button" aria-label="${num} ${esc(item.title)} by @${esc(item.handle)}">
-          <rect class="specimen-hit-ring" x="${cx - 9.5}" y="${cy - 9.5}" width="19" height="19" rx="3"/>
-          <rect x="${cx - 11}" y="${cy - 11}" width="22" height="22" fill="transparent"/>
+          <rect class="specimen-hit-ring" x="${cx - 5}" y="${cy - 5}" width="10" height="10" rx="1.6"/>
+          <rect x="${cx - 5.5}" y="${cy - 5.5}" width="11" height="11" fill="transparent"/>
           ${mark}
         </g>
       `;
     }).join('');
 
-    return `<svg class="specimen-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="98 curated posts plotted as 54 articles, 9 threads, and 35 tweets">${gridLines.join('')}${cells}</svg>`;
+    return `<svg class="specimen-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="98 curated posts plotted as 54 articles, 9 threads, and 35 tweets">${cells}</svg>`;
   }
 
   function renderHomeSpecimenPlate(matches) {
@@ -906,19 +898,26 @@
             <h1 class="frontispiece-title">A quiet commonplace book for ideas worth keeping</h1>
             <p class="frontispiece-sub">Every post has been stripped of feed noise, translated into English where needed, and organized into ${DATA.pillars.length} disciplines with takeaways, slide notes, and active recall</p>
           </div>
+          <figure class="frontispiece-art" aria-hidden="true">
+            <img class="editorial-sketch sketch-library" src="./assets/sketch-library.png" alt="" width="758" height="582" />
+          </figure>
+        </div>
+
+        <section class="spectrum-ledger" aria-label="Archive composition by discipline">
           <figure class="dial-plate" aria-label="Interactive discipline distribution dial">
             ${buildArchiveDialSvg()}
             <figcaption class="dial-caption">FIG. 02 · Archive dial</figcaption>
           </figure>
-        </div>
-
-        <section class="spectrum-block" aria-label="Archive composition by discipline">
-          <div class="spectrum-head">
-            <span class="spectrum-label">Composition across ${DATA.pillars.length} disciplines</span>
-            <span class="mono-meta">${absorbed} of ${total} understood</span>
+          <div class="spectrum-ledger-right">
+            <div class="spectrum-block">
+              <div class="spectrum-head">
+                <span class="spectrum-label">Composition across ${DATA.pillars.length} disciplines</span>
+                <span class="mono-meta">${absorbed} of ${total} understood</span>
+              </div>
+              <div class="spectrum-bar">${segmentsHtml}</div>
+              <div class="spectrum-legend">${legendHtml}</div>
+            </div>
           </div>
-          <div class="spectrum-bar">${segmentsHtml}</div>
-          <div class="spectrum-legend">${legendHtml}</div>
         </section>
 
         <section class="pickup-card">
@@ -1526,7 +1525,7 @@
   el.homeSpecimenSvgWrap?.addEventListener('pointerover', (e) => updatePlateReadout(e.target));
   el.homeSpecimenSvgWrap?.addEventListener('focusin', (e) => updatePlateReadout(e.target));
   el.homeSpecimenSvgWrap?.addEventListener('pointerleave', () => {
-    if (el.homePlateReadout) el.homePlateReadout.textContent = 'Hover a cell to preview · Click legend to filter';
+    if (el.homePlateReadout) el.homePlateReadout.textContent = '98 posts mapped · hover any mark to preview';
   });
   el.homeSpecimenSvgWrap?.addEventListener('click', (e) => {
     const cell = e.target.closest('[data-specimen-url]');

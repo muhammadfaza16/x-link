@@ -6,7 +6,7 @@
   <title>The Signal Archive — Personal Reading Room</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=IBM+Plex+Mono:wght@400&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -33,41 +33,51 @@
       <section class="home-hero">
         <div class="home-hero-copy">
           <div class="home-eyebrow" id="homeEyebrow">98 curated posts · Unbounded by category</div>
-          <h1 class="home-title">The best tweets worth keeping</h1>
+          <h1 class="home-title">The best tweets <em>worth keeping</em></h1>
           <p class="home-sub">A simple, category-free wall of high-signal articles, threads, and posts from X. Open the Reading Room anytime for structured takeaways, translations, notes, and active recall.</p>
+          <div class="home-hero-actions">
+            <a href="#homeCatalog" class="btn-primary home-cta" id="homeBrowseBtn">Browse index</a>
+            <a href="#library" class="btn-secondary home-cta" id="homeOpenLibraryHeroBtn">Open Reading Room</a>
+          </div>
         </div>
 
-        <figure class="specimen-plate" id="homeSpecimenPlate" aria-label="Interactive archive map of all 98 curated posts">
-          <div class="plate-head">
-            <span class="plate-fig">FIG. 01</span>
-            <span class="plate-meta" id="homePlateMeta">SPECIMEN INDEX · 14 × 7</span>
-          </div>
-          <div class="plate-canvas" id="homeSpecimenSvgWrap"></div>
-          <div class="plate-readout" id="homePlateReadout">Hover a cell to preview · Click legend to filter</div>
-          <figcaption class="plate-legend" id="homePlateLegend"></figcaption>
+        <figure class="home-hero-art" aria-hidden="true">
+          <img class="editorial-sketch sketch-home" src="./assets/sketch-home.png" alt="" width="711" height="498" />
         </figure>
       </section>
 
-      <div class="home-toolbar" role="region" aria-label="Filter curated posts">
-        <div class="home-toolbar-left">
-          <span class="home-total mono-meta" id="homeTotalLabel">98 posts</span>
-          <div class="home-type-tabs" id="homeTypeTabs" role="tablist" aria-label="Post format">
-            <button class="home-tab active" data-home-type="all" role="tab" aria-selected="true">All</button>
-            <button class="home-tab" data-home-type="article" role="tab" aria-selected="false">Articles</button>
-            <button class="home-tab" data-home-type="thread" role="tab" aria-selected="false">Threads</button>
-            <button class="home-tab" data-home-type="tweet" role="tab" aria-selected="false">Tweets</button>
+      <section class="home-catalog" id="homeCatalog" aria-label="Curated index">
+        <div class="specimen-strip" id="homeSpecimenPlate" aria-label="Interactive archive map of all 98 curated posts">
+          <div class="strip-meta-left">
+            <span class="plate-fig">FIG. 01</span>
+            <span class="plate-readout" id="homePlateReadout">98 posts mapped · hover any mark to preview</span>
+          </div>
+          <div class="strip-svg-wrap" id="homeSpecimenSvgWrap"></div>
+          <div class="plate-legend" id="homePlateLegend"></div>
+        </div>
+
+        <div class="home-toolbar" role="region" aria-label="Filter curated posts">
+          <div class="home-toolbar-left">
+            <span class="home-total mono-meta" id="homeTotalLabel">98 posts</span>
+            <div class="home-type-tabs" id="homeTypeTabs" role="tablist" aria-label="Post format">
+              <button class="home-tab active" data-home-type="all" role="tab" aria-selected="true">All</button>
+              <button class="home-tab" data-home-type="article" role="tab" aria-selected="false">Articles</button>
+              <button class="home-tab" data-home-type="thread" role="tab" aria-selected="false">Threads</button>
+              <button class="home-tab" data-home-type="tweet" role="tab" aria-selected="false">Tweets</button>
+            </div>
+          </div>
+          <div class="home-search-wrap">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="homeSearchInput" class="search-input" placeholder="Search posts or authors" aria-label="Search curated posts" autocomplete="off" />
+            <kbd class="keycap search-kbd" id="homeSearchKbd">/</kbd>
           </div>
         </div>
-        <div class="home-search-wrap">
-          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" id="homeSearchInput" class="search-input" placeholder="Search posts or authors" aria-label="Search curated posts" autocomplete="off" />
-          <kbd class="keycap search-kbd" id="homeSearchKbd">/</kbd>
-        </div>
-      </div>
 
-      <div class="home-grid" id="homeGrid" aria-live="polite"></div>
+        <div class="home-grid" id="homeGrid" aria-live="polite"></div>
+      </section>
 
       <footer class="home-footer">
+        <img class="editorial-sketch sketch-colophon" src="./assets/sketch-colophon.png" alt="" width="254" height="276" loading="lazy" />
         <p class="home-footer-note">All posts belong to their original authors on X. Initial collection inspired by and mirrored from <a href="https://billiondollartweets.com/" target="_blank" rel="noopener noreferrer">billiondollartweets.com</a>.</p>
         <a href="#library" class="btn-secondary btn-compact" id="homeFooterLibraryBtn">Open Reading Room</a>
       </footer>
