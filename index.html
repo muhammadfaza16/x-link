@@ -31,9 +31,21 @@
 
     <main class="home-main">
       <section class="home-hero">
-        <div class="home-eyebrow" id="homeEyebrow">98 curated posts · Unbounded by category</div>
-        <h1 class="home-title">The best tweets worth keeping</h1>
-        <p class="home-sub">A simple, category-free wall of high-signal articles, threads, and posts from X. Open the Reading Room anytime for structured takeaways, translations, notes, and active recall.</p>
+        <div class="home-hero-copy">
+          <div class="home-eyebrow" id="homeEyebrow">98 curated posts · Unbounded by category</div>
+          <h1 class="home-title">The best tweets worth keeping</h1>
+          <p class="home-sub">A simple, category-free wall of high-signal articles, threads, and posts from X. Open the Reading Room anytime for structured takeaways, translations, notes, and active recall.</p>
+        </div>
+
+        <figure class="specimen-plate" id="homeSpecimenPlate" aria-label="Interactive archive map of all 98 curated posts">
+          <div class="plate-head">
+            <span class="plate-fig">FIG. 01</span>
+            <span class="plate-meta" id="homePlateMeta">SPECIMEN INDEX · 14 × 7</span>
+          </div>
+          <div class="plate-canvas" id="homeSpecimenSvgWrap"></div>
+          <div class="plate-readout" id="homePlateReadout">Hover a cell to preview · Click legend to filter</div>
+          <figcaption class="plate-legend" id="homePlateLegend"></figcaption>
+        </figure>
       </section>
 
       <div class="home-toolbar" role="region" aria-label="Filter curated posts">

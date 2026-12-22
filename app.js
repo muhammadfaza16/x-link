@@ -68,6 +68,9 @@
     navLibraryBtn: document.getElementById('navLibraryBtn'),
     homeLibraryCount: document.getElementById('homeLibraryCount'),
     homeEyebrow: document.getElementById('homeEyebrow'),
+    homeSpecimenSvgWrap: document.getElementById('homeSpecimenSvgWrap'),
+    homePlateReadout: document.getElementById('homePlateReadout'),
+    homePlateLegend: document.getElementById('homePlateLegend'),
     homeTotalLabel: document.getElementById('homeTotalLabel'),
     homeTypeTabs: document.getElementById('homeTypeTabs'),
     homeSearchInput: document.getElementById('homeSearchInput'),
@@ -314,6 +317,255 @@
     return ui.format !== 'all' || ui.status !== 'all' || ui.author !== 'all' || ui.tag !== 'all' || ui.sort !== 'curated';
   }
 
+  // ---------- Editorial SVG Illustrations (Man-Made Archival Plates) ----------
+  const EMPTY_GLYPH_SVG = `
+    <svg class="empty-glyph" width="52" height="38" viewBox="0 0 52 38" fill="none" aria-hidden="true">
+      <rect x="7" y="4" width="38" height="30" rx="2.5" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2.5" opacity="0.6"/>
+      <rect x="12" y="9" width="28" height="20" rx="1.5" stroke="currentColor" stroke-width="1"/>
+      <line x1="17" y1="16" x2="35" y2="16" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+      <line x1="17" y1="22" x2="29" y2="22" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+      <circle cx="38" cy="11" r="3" fill="var(--accent)"/>
+    </svg>
+  `;
+
+  function buildHomeSpecimenSvg(matchIds) {
+    const cols = 14;
+    const cell = 24;
+    const padX = 12;
+    const padY = 10;
+    const rows = Math.ceil(HOME_TWEETS.length / cols);
+    const w = padX * 2 + cols * cell;
+    const h = padY * 2 + rows * cell;
+
+    // Quiet architectural registration grid
+    const gridLines = [];
+    for (let c = 0; c <= cols; c += 7) {
+      const x = padX + c * cell;
+      gridLines.push(`<line x1="${x}" y1="${padY - 4}" x2="${x}" y2="${h - padY + 4}" stroke="var(--border)" stroke-width="0.75" stroke-dasharray="2 2"/>`);
+    }
+    gridLines.push(`<line x1="${padX - 4}" y1="${padY}" x2="${w - padX + 4}" y2="${padY}" stroke="var(--border)" stroke-width="0.75"/>`);
+    gridLines.push(`<line x1="${padX - 4}" y1="${h - padY}" x2="${w - padX + 4}" y2="${h - padY}" stroke="var(--border)" stroke-width="0.75"/>`);
+
+    const cells = HOME_TWEETS.map((item, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const cx = padX + col * cell + cell / 2;
+      const cy = padY + row * cell + cell / 2;
+      const active = matchIds.has(item.id);
+      const num = String(idx + 1).padStart(2, '0');
+
+      let mark = '';
+      if (item.type === 'article') {
+        mark = `<rect x="${cx - 5.5}" y="${cy - 5.5}" width="11" height="11" rx="1.8" fill="var(--accent)"/>`;
+      } else if (item.type === 'thread') {
+        mark = `<rect x="${cx - 5.5}" y="${cy - 5.5}" width="11" height="11" rx="1.8" fill="none" stroke="var(--ink)" stroke-width="1.35"/><rect x="${cx - 2.3}" y="${cy - 2.3}" width="4.6" height="4.6" rx="0.6" fill="var(--ink)"/>`;
+      } else {
+        mark = `<circle cx="${cx}" cy="${cy}" r="4.2" fill="var(--ink)"/>`;
+      }
+
+      return `
+        <g class="specimen-cell ${active ? '' : 'is-dim'}" data-specimen-idx="${idx}" data-specimen-url="${esc(item.url)}" tabindex="0" role="button" aria-label="${num} ${esc(item.title)} by @${esc(item.handle)}">
+          <rect class="specimen-hit-ring" x="${cx - 9.5}" y="${cy - 9.5}" width="19" height="19" rx="3"/>
+          <rect x="${cx - 11}" y="${cy - 11}" width="22" height="22" fill="transparent"/>
+          ${mark}
+        </g>
+      `;
+    }).join('');
+
+    return `<svg class="specimen-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="98 curated posts plotted as 54 articles, 9 threads, and 35 tweets">${gridLines.join('')}${cells}</svg>`;
+  }
+
+  function renderHomeSpecimenPlate(matches) {
+    if (!el.homeSpecimenSvgWrap) return;
+    const matchIds = new Set(matches.map(m => m.item.id));
+    el.homeSpecimenSvgWrap.innerHTML = buildHomeSpecimenSvg(matchIds);
+
+    const counts = { article: 0, thread: 0, tweet: 0 };
+    for (const t of HOME_TWEETS) counts[t.type] = (counts[t.type] || 0) + 1;
+
+    el.homePlateLegend.innerHTML = `
+      <button class="plate-legend-btn ${ui.homeType === 'article' ? 'active' : ''}" type="button" data-plate-filter="article"><span class="glyph-article"></span><span>${counts.article} Articles</span></button>
+      <button class="plate-legend-btn ${ui.homeType === 'thread' ? 'active' : ''}" type="button" data-plate-filter="thread"><span class="glyph-thread"></span><span>${counts.thread} Threads</span></button>
+      <button class="plate-legend-btn ${ui.homeType === 'tweet' ? 'active' : ''}" type="button" data-plate-filter="tweet"><span class="glyph-tweet"></span><span>${counts.tweet} Tweets</span></button>
+    `;
+  }
+
+  function buildArchiveDialSvg() {
+    const cx = 100, cy = 100, r = 72, rProg = 84;
+    const total = DATA.items.length || 1;
+    const gapDeg = 4;
+    let angle = -90;
+
+    const pt = (rad, deg) => {
+      const a = (deg * Math.PI) / 180;
+      return [+(cx + rad * Math.cos(a)).toFixed(2), +(cy + rad * Math.sin(a)).toFixed(2)];
+    };
+
+    const arcPath = (rad, startDeg, endDeg) => {
+      const [x1, y1] = pt(rad, startDeg);
+      const [x2, y2] = pt(rad, endDeg);
+      const large = endDeg - startDeg > 180 ? 1 : 0;
+      return `M ${x1} ${y1} A ${rad} ${rad} 0 ${large} 1 ${x2} ${y2}`;
+    };
+
+    const arcs = [];
+    const ticks = [];
+    for (const p of DATA.pillars) {
+      const items = DATA.items.filter(i => i.pillar === p.id);
+      const done = items.filter(i => isUnderstood(i.id)).length;
+      const sweep = (items.length / total) * 360;
+      const start = angle + gapDeg / 2;
+      const end = angle + sweep - gapDeg / 2;
+
+      const [tx1, ty1] = pt(r - 12, angle);
+      const [tx2, ty2] = pt(r - 7, angle);
+      ticks.push(`<line x1="${tx1}" y1="${ty1}" x2="${tx2}" y2="${ty2}" stroke="var(--border-strong)" stroke-width="0.9"/>`);
+
+      arcs.push(`<path class="dial-arc" d="${arcPath(r, start, end)}" fill="none" stroke="${esc(p.accent)}" stroke-width="11" stroke-linecap="butt" data-jump-pillar="${esc(p.id)}" data-dial-name="${esc(p.shortName)}" data-dial-count="${items.length}" data-dial-done="${done}" tabindex="0" role="button" aria-label="${esc(p.shortName)}: ${items.length} entries, ${done} understood"/>`);
+
+      if (done > 0) {
+        const pEnd = start + (done / items.length) * (end - start);
+        arcs.push(`<path d="${arcPath(rProg, start, pEnd)}" fill="none" stroke="${esc(p.accent)}" stroke-width="2.5" stroke-linecap="round"/>`);
+      }
+
+      angle += sweep;
+    }
+
+    return `
+      <svg class="archive-dial-svg" viewBox="0 0 200 200" role="img" aria-label="Archive dial across ${DATA.pillars.length} disciplines totaling ${total} entries">
+        <circle cx="100" cy="100" r="84" fill="none" stroke="var(--border)" stroke-width="1" stroke-dasharray="2 3"/>
+        <circle cx="100" cy="100" r="56" fill="none" stroke="var(--border)" stroke-width="0.8"/>
+        <line x1="94" y1="100" x2="106" y2="100" stroke="var(--border)" stroke-width="0.7" opacity="0.6"/>
+        <line x1="100" y1="94" x2="100" y2="106" stroke="var(--border)" stroke-width="0.7" opacity="0.6"/>
+        ${ticks.join('')}
+        ${arcs.join('')}
+        <text id="dialCenterNum" x="100" y="99" text-anchor="middle" fill="var(--ink)" style="font-family:var(--font-serif);font-size:32px;font-weight:300;letter-spacing:-0.02em">${total}</text>
+        <text id="dialCenterLabel" x="100" y="116" text-anchor="middle" fill="var(--ink-muted)" style="font-family:var(--font-mono);font-size:8.5px;letter-spacing:0.12em">ENTRIES · 7 ARCS</text>
+      </svg>
+    `;
+  }
+
+  function buildChapterDiagram(pillarId) {
+    const plates = {
+      'self-mastery': {
+        fig: 'FIG. 03',
+        label: 'Identity loop',
+        svg: `<svg viewBox="0 0 144 104" fill="none" aria-hidden="true">
+          <circle cx="72" cy="52" r="28" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 2.5"/>
+          <path d="M72 24 A28 28 0 0 1 100 52" stroke="var(--pillar-accent)" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M100 52 A28 28 0 0 1 72 80" stroke="var(--ink)" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="72" cy="24" r="3.5" fill="var(--pillar-accent)"/>
+          <circle cx="100" cy="52" r="3.2" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>
+          <circle cx="72" cy="80" r="3.2" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>
+          <circle cx="44" cy="52" r="3.2" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <text x="72" y="13" text-anchor="middle" fill="var(--ink-muted)" style="font-family:var(--font-mono);font-size:6.5px;letter-spacing:0.08em">VISION</text>
+          <text x="110" y="54" fill="var(--ink-muted)" style="font-family:var(--font-mono);font-size:6.5px;letter-spacing:0.06em">ACT</text>
+          <text x="72" y="95" text-anchor="middle" fill="var(--ink-muted)" style="font-family:var(--font-mono);font-size:6.5px;letter-spacing:0.08em">FEEDBACK</text>
+          <text x="34" y="54" text-anchor="end" fill="var(--ink-muted)" style="font-family:var(--font-mono);font-size:6.5px;letter-spacing:0.06em">SELF</text>
+        </svg>`,
+      },
+      'thinking-decisions': {
+        fig: 'FIG. 04',
+        label: 'Asymmetry 2×2',
+        svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
+          <rect x="26" y="14" width="92" height="68" stroke="var(--border-strong)" stroke-width="1"/>
+          <line x1="72" y1="14" x2="72" y2="82" stroke="var(--border-strong)" stroke-width="1"/>
+          <line x1="26" y1="48" x2="118" y2="48" stroke="var(--border-strong)" stroke-width="1"/>
+          <rect x="72" y="14" width="46" height="34" fill="var(--pillar-accent)" fill-opacity="0.16"/>
+          <circle cx="95" cy="31" r="4" fill="var(--pillar-accent)"/>
+          <circle cx="49" cy="65" r="2.5" fill="var(--ink-muted)" opacity="0.5"/>
+          <circle cx="49" cy="31" r="2.5" fill="var(--ink)" opacity="0.7"/>
+          <circle cx="95" cy="65" r="2.5" fill="var(--ink)" opacity="0.4"/>
+          <line x1="20" y1="82" x2="124" y2="82" stroke="var(--ink-muted)" stroke-width="0.75"/>
+          <text x="118" y="91" text-anchor="end" fill="var(--ink-muted)" style="font-family:var(--font-mono);font-size:6.5px;letter-spacing:0.08em">UPSIDE →</text>
+          <text x="20" y="21" text-anchor="end" fill="var(--ink-muted)" style="font-family:var(--font-mono);font-size:6.5px">↑</text>
+        </svg>`,
+      },
+      'learning-expression': {
+        fig: 'FIG. 05',
+        label: 'Compression',
+        svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
+          <path d="M18 18 L66 42 M18 33 L66 45 M18 48 L66 48 M18 63 L66 51 M18 78 L66 54" stroke="var(--border-strong)" stroke-width="1"/>
+          <circle cx="18" cy="18" r="2" fill="var(--ink-muted)"/>
+          <circle cx="18" cy="33" r="2" fill="var(--ink-muted)"/>
+          <circle cx="18" cy="48" r="2" fill="var(--ink-muted)"/>
+          <circle cx="18" cy="63" r="2" fill="var(--ink-muted)"/>
+          <circle cx="18" cy="78" r="2" fill="var(--ink-muted)"/>
+          <rect x="66" y="34" width="24" height="28" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+          <line x1="72" y1="43" x2="84" y2="43" stroke="var(--ink)" stroke-width="1"/>
+          <line x1="72" y1="48" x2="84" y2="48" stroke="var(--pillar-accent)" stroke-width="1.5"/>
+          <line x1="72" y1="53" x2="80" y2="53" stroke="var(--ink-muted)" stroke-width="1"/>
+          <line x1="90" y1="48" x2="124" y2="48" stroke="var(--pillar-accent)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="126" cy="48" r="3.5" fill="var(--pillar-accent)"/>
+        </svg>`,
+      },
+      'power-strategy': {
+        fig: 'FIG. 06',
+        label: 'Payoff grid',
+        svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
+          <g stroke="var(--border-strong)" stroke-width="0.9">
+            <rect x="33" y="12" width="26" height="24"/>
+            <rect x="59" y="12" width="26" height="24"/>
+            <rect x="85" y="12" width="26" height="24"/>
+            <rect x="33" y="36" width="26" height="24"/>
+            <rect x="59" y="36" width="26" height="24" fill="var(--pillar-accent)" fill-opacity="0.16" stroke="var(--pillar-accent)"/>
+            <rect x="85" y="36" width="26" height="24"/>
+            <rect x="33" y="60" width="26" height="24"/>
+            <rect x="59" y="60" width="26" height="24"/>
+            <rect x="85" y="60" width="26" height="24"/>
+          </g>
+          <path d="M33 84 L111 12" stroke="var(--ink-muted)" stroke-width="0.9" stroke-dasharray="2.5 2.5"/>
+          <circle cx="72" cy="48" r="4.5" fill="var(--pillar-accent)"/>
+          <circle cx="46" cy="24" r="2" fill="var(--ink)"/>
+          <circle cx="98" cy="72" r="2" fill="var(--ink)"/>
+        </svg>`,
+      },
+      'relationships': {
+        fig: 'FIG. 07',
+        label: 'Polarity axis',
+        svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
+          <line x1="72" y1="10" x2="72" y2="86" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 2.5"/>
+          <circle cx="45" cy="48" r="23" stroke="var(--ink)" stroke-width="1.15"/>
+          <circle cx="45" cy="48" r="4" fill="var(--ink)"/>
+          <circle cx="99" cy="48" r="23" stroke="var(--pillar-accent)" stroke-width="1.35"/>
+          <circle cx="99" cy="48" r="4" fill="var(--pillar-accent)"/>
+          <line x1="49" y1="48" x2="95" y2="48" stroke="var(--ink-muted)" stroke-width="0.9"/>
+          <circle cx="72" cy="48" r="2.2" fill="var(--surface)" stroke="var(--ink)" stroke-width="1"/>
+        </svg>`,
+      },
+      'wealth-leverage': {
+        fig: 'FIG. 08',
+        label: 'Leverage curve',
+        svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
+          <line x1="20" y1="78" x2="124" y2="78" stroke="var(--border-strong)" stroke-width="1"/>
+          <line x1="20" y1="14" x2="20" y2="78" stroke="var(--border-strong)" stroke-width="1"/>
+          <line x1="20" y1="78" x2="118" y2="54" stroke="var(--ink-muted)" stroke-width="1.1" stroke-dasharray="3 2.5"/>
+          <path d="M20 78 C 58 76, 86 64, 118 16" stroke="var(--pillar-accent)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="118" cy="16" r="3.5" fill="var(--pillar-accent)"/>
+          <text x="116" y="49" text-anchor="end" fill="var(--ink-muted)" style="font-family:var(--font-mono);font-size:6px;letter-spacing:0.06em">TIME</text>
+          <text x="108" y="20" text-anchor="end" fill="var(--pillar-accent)" style="font-family:var(--font-mono);font-size:6px;letter-spacing:0.06em">LEVERAGE</text>
+        </svg>`,
+      },
+      'growth-marketing': {
+        fig: 'FIG. 09',
+        label: 'Signal flywheel',
+        svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
+          <rect x="20" y="64" width="18" height="14" rx="1.5" fill="var(--border-strong)"/>
+          <rect x="44" y="52" width="18" height="26" rx="1.5" fill="var(--ink-muted)" opacity="0.65"/>
+          <rect x="68" y="38" width="18" height="40" rx="1.5" fill="var(--ink)" opacity="0.82"/>
+          <rect x="92" y="20" width="18" height="58" rx="1.5" fill="var(--pillar-accent)"/>
+          <path d="M24 58 C 46 50, 74 36, 108 14" stroke="var(--ink)" stroke-width="1.1" stroke-dasharray="2.5 2"/>
+          <circle cx="122" cy="24" r="8" stroke="var(--pillar-accent)" stroke-width="1.2"/>
+          <circle cx="122" cy="24" r="2.5" fill="var(--pillar-accent)"/>
+          <line x1="16" y1="78" x2="128" y2="78" stroke="var(--border-strong)" stroke-width="1"/>
+        </svg>`,
+      },
+    };
+    const p = plates[pillarId];
+    if (!p) return '';
+    return `<figure class="chapter-plate">${p.svg}<figcaption><span>${p.fig}</span><span>${p.label}</span></figcaption></figure>`;
+  }
+
   // ---------- HOME VIEW: Category-Free Curated Wall ----------
   function getFilteredHomeTweets() {
     const q = ui.homeSearch.trim().toLowerCase();
@@ -340,6 +592,8 @@
       ? `${total} posts`
       : `${matches.length} of ${total} posts`;
 
+    renderHomeSpecimenPlate(matches);
+
     el.homeTypeTabs.querySelectorAll('[data-home-type]').forEach(btn => {
       const active = btn.dataset.homeType === ui.homeType;
       btn.classList.toggle('active', active);
@@ -349,6 +603,7 @@
     if (matches.length === 0) {
       el.homeGrid.innerHTML = `
         <div class="home-empty">
+          ${EMPTY_GLYPH_SVG}
           <p style="margin:0 0 12px">No posts match this search</p>
           <button class="btn-secondary btn-compact" id="homeResetBtn">Reset</button>
         </div>
@@ -540,6 +795,7 @@
       const scopedSearch = ui.search.trim() && (ui.pillar !== 'all' || ui.quickView);
       el.streamList.innerHTML = chapterPinHtml + `
         <div class="stream-empty">
+          ${EMPTY_GLYPH_SVG}
           <p style="margin:0 0 12px">No entries match this filter</p>
           <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
             ${scopedSearch ? `<button class="btn-primary btn-compact" id="streamSearchAllBtn">Search all ${DATA.items.length}</button>` : ''}
@@ -644,9 +900,17 @@
 
     el.readerCanvas.innerHTML = `
       <div class="frontispiece">
-        <div class="frontispiece-eyebrow">${total} entries · ${DATA.meta.totalArticles} long articles · ${DATA.meta.totalVisuals} visual guides</div>
-        <h1 class="frontispiece-title">A quiet commonplace book for ideas worth keeping</h1>
-        <p class="frontispiece-sub">Every post has been stripped of feed noise, translated into English where needed, and organized into ${DATA.pillars.length} disciplines with takeaways, slide notes, and active recall</p>
+        <div class="frontispiece-hero">
+          <div>
+            <div class="frontispiece-eyebrow">${total} entries · ${DATA.meta.totalArticles} long articles · ${DATA.meta.totalVisuals} visual guides</div>
+            <h1 class="frontispiece-title">A quiet commonplace book for ideas worth keeping</h1>
+            <p class="frontispiece-sub">Every post has been stripped of feed noise, translated into English where needed, and organized into ${DATA.pillars.length} disciplines with takeaways, slide notes, and active recall</p>
+          </div>
+          <figure class="dial-plate" aria-label="Interactive discipline distribution dial">
+            ${buildArchiveDialSvg()}
+            <figcaption class="dial-caption">FIG. 02 · Archive dial</figcaption>
+          </figure>
+        </div>
 
         <section class="spectrum-block" aria-label="Archive composition by discipline">
           <div class="spectrum-head">
@@ -697,7 +961,10 @@
           <span>Chapter synthesis · ${items.length} entries · ${done} understood</span>
         </div>
         <h1 class="chapter-title">${esc(p.name)}</h1>
-        <p class="chapter-lead">${esc(p.synthesis.headline.replace(/\.$/, ''))}</p>
+        <div class="chapter-hero">
+          <p class="chapter-lead">${esc(p.synthesis.headline.replace(/\.$/, ''))}</p>
+          ${buildChapterDiagram(p.id)}
+        </div>
         <p class="chapter-overview">${esc(p.synthesis.overview)}</p>
 
         <div class="chapter-section-label">Core principles across this discipline</div>
@@ -1239,6 +1506,41 @@
     renderHome();
   });
 
+  // Interactive Specimen Plate (FIG. 01)
+  el.homePlateLegend?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-plate-filter]');
+    if (!btn) return;
+    const t = btn.dataset.plateFilter;
+    ui.homeType = ui.homeType === t ? 'all' : t;
+    renderHome();
+  });
+
+  const updatePlateReadout = (target) => {
+    const cell = target.closest?.('[data-specimen-idx]');
+    if (!cell || !el.homePlateReadout) return;
+    const idx = Number(cell.dataset.specimenIdx);
+    const item = HOME_TWEETS[idx];
+    if (!item) return;
+    el.homePlateReadout.innerHTML = `<strong>${String(idx + 1).padStart(2, '0')} · @${esc(item.handle)}</strong> — ${esc(item.title)}`;
+  };
+  el.homeSpecimenSvgWrap?.addEventListener('pointerover', (e) => updatePlateReadout(e.target));
+  el.homeSpecimenSvgWrap?.addEventListener('focusin', (e) => updatePlateReadout(e.target));
+  el.homeSpecimenSvgWrap?.addEventListener('pointerleave', () => {
+    if (el.homePlateReadout) el.homePlateReadout.textContent = 'Hover a cell to preview · Click legend to filter';
+  });
+  el.homeSpecimenSvgWrap?.addEventListener('click', (e) => {
+    const cell = e.target.closest('[data-specimen-url]');
+    if (cell) window.open(cell.dataset.specimenUrl, '_blank', 'noopener,noreferrer');
+  });
+  el.homeSpecimenSvgWrap?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const cell = e.target.closest('[data-specimen-url]');
+    if (cell) {
+      e.preventDefault();
+      window.open(cell.dataset.specimenUrl, '_blank', 'noopener,noreferrer');
+    }
+  });
+
   el.homeSearchInput.addEventListener('input', () => {
     ui.homeSearch = el.homeSearchInput.value;
     el.homeSearchKbd.hidden = Boolean(ui.homeSearch);
@@ -1359,6 +1661,34 @@
     if (e.target.closest('#streamEmptyReset')) { resetEverything(); return; }
     const row = e.target.closest('[data-entry-id]');
     if (row) openEntry(row.dataset.entryId);
+  });
+
+  el.readerCanvas.addEventListener('pointerover', (e) => {
+    const arc = e.target.closest('.dial-arc');
+    if (!arc) return;
+    const numEl = document.getElementById('dialCenterNum');
+    const lblEl = document.getElementById('dialCenterLabel');
+    if (numEl && lblEl) {
+      numEl.textContent = arc.dataset.dialCount;
+      lblEl.textContent = arc.dataset.dialName.split('&')[0].trim().toUpperCase();
+    }
+  });
+  el.readerCanvas.addEventListener('pointerout', (e) => {
+    if (!e.target.closest('.dial-arc')) return;
+    const numEl = document.getElementById('dialCenterNum');
+    const lblEl = document.getElementById('dialCenterLabel');
+    if (numEl && lblEl) {
+      numEl.textContent = String(DATA.items.length);
+      lblEl.textContent = `ENTRIES · ${DATA.pillars.length} ARCS`;
+    }
+  });
+  el.readerCanvas.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const arc = e.target.closest('.dial-arc');
+    if (arc) {
+      e.preventDefault();
+      selectPillar(arc.dataset.jumpPillar);
+    }
   });
 
   el.readerCanvas.addEventListener('click', (e) => {
