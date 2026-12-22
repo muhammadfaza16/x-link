@@ -1,5 +1,6 @@
 (() => {
   const DATA = window.CURATION_DATA;
+  const HOME_TWEETS = Array.isArray(window.HOME_TWEETS) ? window.HOME_TWEETS : [];
   if (!DATA || !Array.isArray(DATA.items)) {
     document.body.innerHTML = '<p style="padding:32px;font-family:sans-serif">Could not load archive data</p>';
     return;
@@ -34,6 +35,9 @@
   }
 
   const ui = {
+    view: window.location.hash === '#library' ? 'library' : 'home', // 'home' | 'library'
+    homeType: 'all',
+    homeSearch: '',
     pillar: 'all',
     subtheme: 'all',
     quickView: null,
@@ -57,6 +61,22 @@
   };
 
   const el = {
+    // Home view
+    homeView: document.getElementById('homeView'),
+    homeBrandBtn: document.getElementById('homeBrandBtn'),
+    navHomeBtn: document.getElementById('navHomeBtn'),
+    navLibraryBtn: document.getElementById('navLibraryBtn'),
+    homeLibraryCount: document.getElementById('homeLibraryCount'),
+    homeEyebrow: document.getElementById('homeEyebrow'),
+    homeTotalLabel: document.getElementById('homeTotalLabel'),
+    homeTypeTabs: document.getElementById('homeTypeTabs'),
+    homeSearchInput: document.getElementById('homeSearchInput'),
+    homeSearchKbd: document.getElementById('homeSearchKbd'),
+    homeGrid: document.getElementById('homeGrid'),
+    homeFooterLibraryBtn: document.getElementById('homeFooterLibraryBtn'),
+    railHomeBtn: document.getElementById('railHomeBtn'),
+    countHome: document.getElementById('count-home'),
+
     workspace: document.getElementById('workspace'),
     rail: document.getElementById('rail'),
     sidebarBackdrop: document.getElementById('sidebarBackdrop'),
@@ -292,6 +312,94 @@
 
   function hasSecondaryFilters() {
     return ui.format !== 'all' || ui.status !== 'all' || ui.author !== 'all' || ui.tag !== 'all' || ui.sort !== 'curated';
+  }
+
+  // ---------- HOME VIEW: Category-Free Curated Wall ----------
+  function getFilteredHomeTweets() {
+    const q = ui.homeSearch.trim().toLowerCase();
+    return HOME_TWEETS
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ item }) => {
+        if (ui.homeType !== 'all' && item.type !== ui.homeType) return false;
+        if (q) {
+          const hay = `${item.title} ${item.text} ${item.author} @${item.handle} ${item.type}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+  }
+
+  function renderHome() {
+    const total = HOME_TWEETS.length;
+    el.homeLibraryCount.textContent = DATA.items.length;
+    el.countHome.textContent = total;
+    el.homeEyebrow.textContent = `${total} curated posts · Unbounded by category`;
+
+    const matches = getFilteredHomeTweets();
+    el.homeTotalLabel.textContent = matches.length === total
+      ? `${total} posts`
+      : `${matches.length} of ${total} posts`;
+
+    el.homeTypeTabs.querySelectorAll('[data-home-type]').forEach(btn => {
+      const active = btn.dataset.homeType === ui.homeType;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    if (matches.length === 0) {
+      el.homeGrid.innerHTML = `
+        <div class="home-empty">
+          <p style="margin:0 0 12px">No posts match this search</p>
+          <button class="btn-secondary btn-compact" id="homeResetBtn">Reset</button>
+        </div>
+      `;
+      return;
+    }
+
+    el.homeGrid.innerHTML = matches.map(({ item, idx }) => {
+      const typeLabel = item.type.toUpperCase();
+      const isArticle = item.type === 'article';
+      const num = String(idx + 1).padStart(2, '0');
+      return `
+        <article class="home-card">
+          <a class="home-card-stretched" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(item.title)} by ${esc(item.author)} on X"></a>
+          <div class="home-card-head">
+            <span class="home-card-type ${isArticle ? 'is-article' : ''}">${typeLabel}</span>
+            <div class="home-card-actions">
+              <button class="home-card-btn" type="button" data-copy-url="${esc(item.url)}" title="Copy link" aria-label="Copy link to post">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </button>
+              <a class="home-card-btn" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="Open on X" aria-label="Open on X">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+              </a>
+            </div>
+          </div>
+          <h2 class="home-card-title">${esc(item.title)}</h2>
+          <p class="home-card-text">${esc(item.text)}</p>
+          <div class="home-card-foot">
+            <div class="home-card-author"><strong>${esc(item.author)}</strong><span>@${esc(item.handle)}</span></div>
+            <span class="home-card-index">${num}</span>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function setAppView(view, updateHash = true) {
+    ui.view = view === 'library' ? 'library' : 'home';
+    const isHome = ui.view === 'home';
+    el.homeView.hidden = !isHome;
+    el.workspace.hidden = isHome;
+    closePopovers();
+    closeMobileRail();
+    if (updateHash) {
+      const targetHash = isHome ? '#home' : '#library';
+      if (window.location.hash !== targetHash) {
+        history.replaceState(null, '', targetHash);
+      }
+    }
+    if (isHome) renderHome();
+    else renderAll();
   }
 
   // ---------- PANE 1: Render Sidebar ----------
@@ -1105,6 +1213,69 @@
   function closeReview() { el.reviewOverlay.hidden = true; }
 
   // ---------- Events ----------
+  el.homeBrandBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    ui.homeType = 'all';
+    ui.homeSearch = '';
+    el.homeSearchInput.value = '';
+    el.homeSearchKbd.hidden = false;
+    renderHome();
+    el.homeView.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  el.navHomeBtn.addEventListener('click', (e) => { e.preventDefault(); setAppView('home'); });
+  el.navLibraryBtn.addEventListener('click', (e) => { e.preventDefault(); setAppView('library'); });
+  el.homeFooterLibraryBtn.addEventListener('click', (e) => { e.preventDefault(); setAppView('library'); });
+  el.railHomeBtn.addEventListener('click', () => setAppView('home'));
+
+  window.addEventListener('hashchange', () => {
+    const next = window.location.hash === '#library' ? 'library' : 'home';
+    if (next !== ui.view) setAppView(next, false);
+  });
+
+  el.homeTypeTabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-home-type]');
+    if (!tab) return;
+    ui.homeType = tab.dataset.homeType;
+    renderHome();
+  });
+
+  el.homeSearchInput.addEventListener('input', () => {
+    ui.homeSearch = el.homeSearchInput.value;
+    el.homeSearchKbd.hidden = Boolean(ui.homeSearch);
+    renderHome();
+  });
+
+  el.homeGrid.addEventListener('click', async (e) => {
+    if (e.target.closest('#homeResetBtn')) {
+      ui.homeType = 'all';
+      ui.homeSearch = '';
+      el.homeSearchInput.value = '';
+      el.homeSearchKbd.hidden = false;
+      renderHome();
+      return;
+    }
+    const copyBtn = e.target.closest('[data-copy-url]');
+    if (!copyBtn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const url = copyBtn.dataset.copyUrl;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (__) {}
+      document.body.removeChild(ta);
+    }
+    copyBtn.classList.add('is-copied');
+    showToast('Link copied');
+    setTimeout(() => copyBtn.classList.remove('is-copied'), 1400);
+  });
+
   el.brandHomeBtn.addEventListener('click', (e) => { e.preventDefault(); resetEverything(); });
   el.collapseRailBtn.addEventListener('click', () => toggleRailCollapse());
   el.reopenRailBtn.addEventListener('click', () => toggleRailCollapse(isDrawerViewport() ? true : false));
@@ -1212,9 +1383,11 @@
     el.readerProgressBar.style.transform = `scaleX(${ratio})`;
   });
 
-  el.themeToggleBtn.addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme');
-    applyTheme(current === 'dark' ? 'light' : 'dark');
+  document.querySelectorAll('.js-theme-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
   });
 
   el.moreMenuBtn.addEventListener('click', (e) => {
@@ -1295,6 +1468,17 @@
       if (!el.lightboxOverlay.hidden) { closeLightbox(); return; }
       if (!el.reviewOverlay.hidden) { closeReview(); return; }
       if (!el.filterPopover.hidden || !el.moreMenu.hidden) { closePopovers(); return; }
+      if (activeEl === el.homeSearchInput) {
+        if (ui.homeSearch) {
+          ui.homeSearch = '';
+          el.homeSearchInput.value = '';
+          el.homeSearchKbd.hidden = false;
+          renderHome();
+        } else {
+          el.homeSearchInput.blur();
+        }
+        return;
+      }
       if (activeEl === el.searchInput) {
         if (ui.search) {
           ui.search = '';
@@ -1307,11 +1491,13 @@
         }
         return;
       }
-      if (ui.focusMode) { toggleFocusMode(false); return; }
-      if (el.rail.classList.contains('open')) { closeMobileRail(); return; }
-      if (isStackViewport() && el.workspace.classList.contains('mobile-reading')) {
-        el.workspace.classList.remove('mobile-reading');
-        return;
+      if (ui.view === 'library') {
+        if (ui.focusMode) { toggleFocusMode(false); return; }
+        if (el.rail.classList.contains('open')) { closeMobileRail(); return; }
+        if (isStackViewport() && el.workspace.classList.contains('mobile-reading')) {
+          el.workspace.classList.remove('mobile-reading');
+          return;
+        }
       }
       return;
     }
@@ -1336,6 +1522,11 @@
 
     if (typing) return;
 
+    if (ui.view === 'home') {
+      if (e.key === '/') { e.preventDefault(); el.homeSearchInput.focus(); }
+      return;
+    }
+
     if (e.key === '/') { e.preventDefault(); el.searchInput.focus(); }
     else if (e.key === '[') { e.preventDefault(); toggleRailCollapse(); }
     else if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); stepEntry(1); }
@@ -1348,5 +1539,5 @@
 
   initTheme();
   populateFilterSelects();
-  renderAll();
+  setAppView(ui.view, false);
 })();

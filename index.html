@@ -10,7 +10,59 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="workspace" id="workspace">
+  <!-- HOME VIEW: Simple Category-Free Curated Tweet Wall -->
+  <div class="home-view" id="homeView">
+    <header class="home-header">
+      <div class="home-header-inner">
+        <a href="#home" class="brand" id="homeBrandBtn">
+          <span class="brand-mark" aria-hidden="true">§</span>
+          <span class="brand-name">Signal Archive</span>
+        </a>
+        <nav class="home-nav" aria-label="Primary navigation">
+          <a href="#home" class="home-nav-link active" id="navHomeBtn">Home</a>
+          <a href="#library" class="home-nav-link" id="navLibraryBtn">Library <span class="home-nav-count" id="homeLibraryCount"></span></a>
+          <button class="icon-btn js-theme-toggle" id="homeThemeToggleBtn" aria-label="Switch color theme" title="Switch light and dark">
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"/></svg>
+            <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="home-main">
+      <section class="home-hero">
+        <div class="home-eyebrow" id="homeEyebrow">98 curated posts · Unbounded by category</div>
+        <h1 class="home-title">The best tweets worth keeping</h1>
+        <p class="home-sub">A simple, category-free wall of high-signal articles, threads, and posts from X. Open the Reading Room anytime for structured takeaways, translations, notes, and active recall.</p>
+      </section>
+
+      <div class="home-toolbar" role="region" aria-label="Filter curated posts">
+        <div class="home-toolbar-left">
+          <span class="home-total mono-meta" id="homeTotalLabel">98 posts</span>
+          <div class="home-type-tabs" id="homeTypeTabs" role="tablist" aria-label="Post format">
+            <button class="home-tab active" data-home-type="all" role="tab" aria-selected="true">All</button>
+            <button class="home-tab" data-home-type="article" role="tab" aria-selected="false">Articles</button>
+            <button class="home-tab" data-home-type="thread" role="tab" aria-selected="false">Threads</button>
+            <button class="home-tab" data-home-type="tweet" role="tab" aria-selected="false">Tweets</button>
+          </div>
+        </div>
+        <div class="home-search-wrap">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="homeSearchInput" class="search-input" placeholder="Search posts or authors" aria-label="Search curated posts" autocomplete="off" />
+          <kbd class="keycap search-kbd" id="homeSearchKbd">/</kbd>
+        </div>
+      </div>
+
+      <div class="home-grid" id="homeGrid" aria-live="polite"></div>
+
+      <footer class="home-footer">
+        <p class="home-footer-note">All posts belong to their original authors on X. Initial collection inspired by and mirrored from <a href="https://billiondollartweets.com/" target="_blank" rel="noopener noreferrer">billiondollartweets.com</a>.</p>
+        <a href="#library" class="btn-secondary btn-compact" id="homeFooterLibraryBtn">Open Reading Room</a>
+      </footer>
+    </main>
+  </div>
+
+  <div class="workspace" id="workspace" hidden>
     <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
     <!-- PANE 1: High-Contrast Collapsible Sidebar (248px) -->
@@ -26,6 +78,18 @@
       </div>
 
       <div class="rail-scroll">
+        <div class="rail-group">
+          <button class="nav-row" id="railHomeBtn">
+            <span class="nav-left">
+              <span class="nav-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+              </span>
+              <span class="nav-label">Curated home</span>
+            </span>
+            <span class="nav-count" id="count-home"></span>
+          </button>
+        </div>
+
         <div class="rail-group">
           <div class="rail-heading">Library</div>
           <button class="nav-row active" data-scope="all">
@@ -94,7 +158,7 @@
             <div class="rail-progress-track"><div class="rail-progress-fill" id="globalProgressFill"></div></div>
           </div>
           <div class="rail-utilities">
-            <button class="icon-btn" id="themeToggleBtn" aria-label="Switch color theme" title="Switch light and dark">
+            <button class="icon-btn js-theme-toggle" id="themeToggleBtn" aria-label="Switch color theme" title="Switch light and dark">
               <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
               <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             </button>
@@ -279,6 +343,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="./data/home-tweets-data.js"></script>
   <script src="./data/curation-data.js"></script>
   <script src="./app.js"></script>
 </body>
