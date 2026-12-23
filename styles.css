@@ -2304,10 +2304,10 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 .spectrum-ledger {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
+  grid-template-columns: 154px minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
-  padding: 20px 22px;
+  gap: 18px;
+  padding: 20px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-card);
@@ -2323,8 +2323,8 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 
 .archive-dial-svg {
-  width: 162px;
-  height: 162px;
+  width: 150px;
+  height: 150px;
   display: block;
 }
 
@@ -2355,6 +2355,20 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   padding: 0;
   border: none;
   margin: 0;
+}
+
+.spectrum-ledger-right .spectrum-legend {
+  gap: 2px 8px;
+}
+
+.spectrum-ledger-right .legend-row {
+  padding: 0 5px;
+  gap: 6px;
+}
+
+.spectrum-ledger-right .legend-left {
+  gap: 6px;
+  font-size: 12.5px;
 }
 
 .spectrum-ledger-right .legend-row:hover {
