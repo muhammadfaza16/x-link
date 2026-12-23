@@ -440,7 +440,7 @@
   function buildChapterDiagram(pillarId) {
     const plates = {
       'self-mastery': {
-        fig: 'FIG. 03',
+        fig: 'FIG. 04',
         label: 'Identity loop',
         svg: `<svg viewBox="0 0 144 104" fill="none" aria-hidden="true">
           <circle cx="72" cy="52" r="28" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 2.5"/>
@@ -457,7 +457,7 @@
         </svg>`,
       },
       'thinking-decisions': {
-        fig: 'FIG. 04',
+        fig: 'FIG. 03',
         label: 'Asymmetry 2×2',
         svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
           <rect x="26" y="14" width="92" height="68" stroke="var(--border-strong)" stroke-width="1"/>
@@ -492,7 +492,7 @@
         </svg>`,
       },
       'power-strategy': {
-        fig: 'FIG. 06',
+        fig: 'FIG. 08',
         label: 'Payoff grid',
         svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
           <g stroke="var(--border-strong)" stroke-width="0.9">
@@ -513,7 +513,7 @@
         </svg>`,
       },
       'relationships': {
-        fig: 'FIG. 07',
+        fig: 'FIG. 09',
         label: 'Polarity axis',
         svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
           <line x1="72" y1="10" x2="72" y2="86" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 2.5"/>
@@ -526,7 +526,7 @@
         </svg>`,
       },
       'wealth-leverage': {
-        fig: 'FIG. 08',
+        fig: 'FIG. 06',
         label: 'Leverage curve',
         svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
           <line x1="20" y1="78" x2="124" y2="78" stroke="var(--border-strong)" stroke-width="1"/>
@@ -539,7 +539,7 @@
         </svg>`,
       },
       'growth-marketing': {
-        fig: 'FIG. 09',
+        fig: 'FIG. 07',
         label: 'Signal flywheel',
         svg: `<svg viewBox="0 0 144 96" fill="none" aria-hidden="true">
           <rect x="20" y="64" width="18" height="14" rx="1.5" fill="var(--border-strong)"/>

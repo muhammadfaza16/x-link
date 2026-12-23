@@ -1,5 +1,27 @@
 export const PILLARS = [
   {
+    id: "thinking-decisions",
+    name: "Thinking & Decisions",
+    shortName: "Thinking & Decisions",
+    accent: "#3C6F86",
+    accentSoft: "rgba(60, 111, 134, 0.10)",
+    tagline: "First principles, cognitive blind spots, and high-leverage judgment.",
+    subthemes: [
+      "First Principles & Mental Models",
+      "Decision Rules & Prioritization"
+    ],
+    synthesis: {
+      headline: "Most people work hard on the wrong problem; a few reusable models fix the aim before the effort.",
+      overview: "Start by clearing the lens. These frameworks sit underneath every other discipline: stripping problems to verified facts, recognizing cognitive glitches, deleting unnecessary steps before automating, keeping deliberate slack below 80% capacity, and choosing the right game and direction before grinding.",
+      corePrinciples: [
+        "Reason from verified facts, not analogy: separate assumptions from reality, invert to avoid stupidity, and delete steps before optimizing.",
+        "Respect cognitive limits: your own mind runs on shortcuts and biases—build explicit checklists and decision rules instead of trusting gut feel alone.",
+        "Choose what to work on before working hard: follow genuine curiosity, stack rare skill intersections, and prioritize high-leverage problems.",
+        "Keep deliberate slack below 80% capacity: unbooked bandwidth absorbs shocks and lets you seize asymmetric opportunities when they arrive."
+      ]
+    }
+  },
+  {
     id: "self-mastery",
     name: "Self-Mastery & Mind",
     shortName: "Self-Mastery & Mind",
@@ -13,34 +35,12 @@ export const PILLARS = [
     ],
     synthesis: {
       headline: "You do not rise to surface resolutions—you act out the identity you secretly protect.",
-      overview: "Lasting change starts at the foundation before tactics, money, or relationships. Your brain equates the familiar with safety, silently defending outdated routines and comfort zones. Transformation requires naming your anti-vision, building unglamorous daily competence, surviving the flat boring middle of habit formation, and keeping lightness and fearlessness along the way.",
+      overview: "Once the lens is clear, build the operator. Your brain equates the familiar with safety, silently defending outdated routines and comfort zones. Transformation requires naming your anti-vision, building unglamorous daily competence, surviving the flat boring middle of habit formation, and keeping lightness and fearlessness along the way.",
       corePrinciples: [
         "Change identity first, behavior second: surface habits collapse unless you update who you believe you are and audit the hidden goals keeping you comfortable.",
         "Build through projects and boring basics: cook real food, track your money, train your body, sleep eight hours, and discover your path by shipping real things.",
         "Plan for the boring middle: habit automaticity takes roughly 66 days on average—use if-then plans, visible tracking, and small bumps in challenge.",
         "Fearlessness and joy multiply momentum: treat anxiety and over-control as drag, and cultivate playful energy that signals abundance."
-      ]
-    }
-  },
-  {
-    id: "thinking-decisions",
-    name: "Thinking & Decisions",
-    shortName: "Thinking & Decisions",
-    accent: "#3C6F86",
-    accentSoft: "rgba(60, 111, 134, 0.10)",
-    tagline: "First principles, cognitive blind spots, and high-leverage judgment.",
-    subthemes: [
-      "First Principles & Mental Models",
-      "Decision Rules & Prioritization"
-    ],
-    synthesis: {
-      headline: "Most people work hard on the wrong problem; a few reusable models fix the aim before the effort.",
-      overview: "These frameworks sit underneath every other discipline: stripping problems to verified facts, recognizing cognitive glitches, deleting unnecessary steps before automating, keeping deliberate slack below 80% capacity, and choosing the right game and direction before grinding.",
-      corePrinciples: [
-        "Reason from verified facts, not analogy: separate assumptions from reality, invert to avoid stupidity, and delete steps before optimizing.",
-        "Respect cognitive limits: your own mind runs on shortcuts and biases—build explicit checklists and decision rules instead of trusting gut feel alone.",
-        "Choose what to work on before working hard: follow genuine curiosity, stack rare skill intersections, and prioritize high-leverage problems.",
-        "Keep deliberate slack below 80% capacity: unbooked bandwidth absorbs shocks and lets you seize asymmetric opportunities when they arrive."
       ]
     }
   },
@@ -64,6 +64,52 @@ export const PILLARS = [
         "Beat the Collector's Fallacy: saving links feels productive, yet your brain only owns what you synthesize, teach, or apply in output.",
         "Clarity beats jargon: writing and slowing down sharpen fuzzy thinking, while active-constructive curiosity and crisp stories make people listen.",
         "Filter your reading diet ruthlessly: spend time on worldview-patching classics and multidisciplinary foundations, not brain-rot drama."
+      ]
+    }
+  },
+  {
+    id: "wealth-leverage",
+    name: "Wealth & AI Leverage",
+    shortName: "Wealth & AI Leverage",
+    accent: "#7A4978",
+    accentSoft: "rgba(122, 73, 120, 0.10)",
+    tagline: "Value creation, income ceilings, 80/20 systems, and AI-era craftsmanship.",
+    subthemes: [
+      "Value Creation & Business Models",
+      "Income Ceilings & 80/20 Systems",
+      "AI Leverage & Craft"
+    ],
+    synthesis: {
+      headline: "Stop trading hours for linear pay—stack usefulness, leverage, and taste in the AI era.",
+      overview: "As AI commoditizes average execution, individual leverage explodes. Money follows solving real hassles first, climbing from selling time to selling outcomes and equity, protecting daily deep-work blocks on compounding assets, and using AI with high taste rather than shipping generic slop.",
+      corePrinciples: [
+        "Money is a thank-you for solving hassles: audit your attitude, strengths, and market access, and become the first person people call.",
+        "Every income ceiling is a model ceiling: shed the habits of $5K/mo (selling time) to unlock $10K (outcomes) and $100K+ (leverage & decisions).",
+        "Protect 1–3 uninterrupted morning hours: 365 focused hours a year on code, media, or digital assets compounds faster than 12-hour busywork.",
+        "Pair AI speed with human taste: deploy AI for research, niche digital assets, and sales leverage—never as an excuse for soulless output."
+      ]
+    }
+  },
+  {
+    id: "growth-marketing",
+    name: "Growth & Distribution",
+    shortName: "Growth & Distribution",
+    accent: "#2D6A5B",
+    accentSoft: "rgba(45, 106, 91, 0.10)",
+    tagline: "Buyer psychology, compelling offers, sales craft, and distribution moats.",
+    subthemes: [
+      "Attention, Trust & Buyer Psychology",
+      "Offers, Sales & Customer Value",
+      "Distribution & Early Users"
+    ],
+    synthesis: {
+      headline: "Great products lose to superior distribution and frictionless offers every single time.",
+      overview: "In an era of infinite AI-generated content and apps, building is no longer the bottleneck—getting in front of real buyers and earning trust is. Start with marketing fundamentals and buyer psychology, craft undeniable offers using the Value Equation, then match distribution channels to your stage.",
+      corePrinciples: [
+        "Earn attention, trust, and obsession sequentially: deliver value in the first 30 seconds, show your work with flaws intact, and give buyers a logical justification.",
+        "Engineer the Value Equation: raise Dream Outcome and Likelihood (proof & guarantees) while crushing Time Delay and Effort.",
+        "Design distribution before creating: pick one of the four access levers (Build, Partner, Pay, Acquire) and adapt every post natively.",
+        "Match distribution to your stage: get your first 100–1,000 users by hand with zero friction, then compound content, outbound, and owned lists."
       ]
     }
   },
@@ -113,52 +159,6 @@ export const PILLARS = [
         "Read contrarian takes critically: extract the useful kernel (non-neediness, self-respect, healthy edge) without adopting bitterness or gamesmanship."
       ],
       blindSpotNote: "Entries under 'Unfiltered & Contrarian Takes' are intentionally separated because they use blunt, cynical, or provocative framing. Take the psychological awareness, skip the hostility."
-    }
-  },
-  {
-    id: "wealth-leverage",
-    name: "Wealth & AI Leverage",
-    shortName: "Wealth & AI Leverage",
-    accent: "#7A4978",
-    accentSoft: "rgba(122, 73, 120, 0.10)",
-    tagline: "Value creation, income ceilings, 80/20 systems, and AI-era craftsmanship.",
-    subthemes: [
-      "Value Creation & Business Models",
-      "Income Ceilings & 80/20 Systems",
-      "AI Leverage & Craft"
-    ],
-    synthesis: {
-      headline: "Stop trading hours for linear pay—stack usefulness, leverage, and taste in the AI era.",
-      overview: "As AI commoditizes average execution, individual leverage explodes. Money follows solving real hassles first, climbing from selling time to selling outcomes and equity, protecting daily deep-work blocks on compounding assets, and using AI with high taste rather than shipping generic slop.",
-      corePrinciples: [
-        "Money is a thank-you for solving hassles: audit your attitude, strengths, and market access, and become the first person people call.",
-        "Every income ceiling is a model ceiling: shed the habits of $5K/mo (selling time) to unlock $10K (outcomes) and $100K+ (leverage & decisions).",
-        "Protect 1–3 uninterrupted morning hours: 365 focused hours a year on code, media, or digital assets compounds faster than 12-hour busywork.",
-        "Pair AI speed with human taste: deploy AI for research, niche digital assets, and sales leverage—never as an excuse for soulless output."
-      ]
-    }
-  },
-  {
-    id: "growth-marketing",
-    name: "Growth & Distribution",
-    shortName: "Growth & Distribution",
-    accent: "#2D6A5B",
-    accentSoft: "rgba(45, 106, 91, 0.10)",
-    tagline: "Early users, compelling offers, distribution moats, and buyer psychology.",
-    subthemes: [
-      "Distribution & Early Users",
-      "Offers, Sales & Customer Value",
-      "Attention, Trust & Buyer Psychology"
-    ],
-    synthesis: {
-      headline: "Great products lose to superior distribution and frictionless offers every single time.",
-      overview: "In an era of infinite AI-generated content and apps, building is no longer the bottleneck—getting in front of real buyers and earning trust is. Winning operators start unscalably close to customers, match channels to their stage, engineer undeniable offers using the Value Equation, and convert rented reach into owned audiences.",
-      corePrinciples: [
-        "Match distribution to your stage: get your first 100–1,000 users by hand with zero friction, then compound content, outbound, and owned lists.",
-        "Design distribution before creating: pick one of the four access levers (Build, Partner, Pay, Acquire) and adapt every post natively.",
-        "Engineer the Value Equation: raise Dream Outcome and Likelihood (proof & guarantees) while crushing Time Delay and Effort.",
-        "Earn attention, trust, and obsession sequentially: deliver value in the first 30 seconds, show your work with flaws intact, and give buyers a logical justification."
-      ]
     }
   }
 ];
